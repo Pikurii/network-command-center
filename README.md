@@ -153,6 +153,8 @@ Monitor live ping in your browser toolbar badge, receive desktop outage alerts, 
 
 Monitor your network on Android with Dual-URL LAN/Remote auto-routing, background outage & unknown-device alerts, 4x2 homescreen widget, 1-tap Wake-on-LAN, and router MAC blocking: [network-command-center-android](https://github.com/Pikurii/network-command-center-android).
 
+[![Download Android APK](https://img.shields.io/badge/Download-Android_APK-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pikurii/network-command-center-android/releases/latest/download/NetworkCommandCenter-android.apk) [![Latest Release](https://img.shields.io/github/v/release/Pikurii/network-command-center-android?style=for-the-badge&label=Release&color=1f2937)](https://github.com/Pikurii/network-command-center-android/releases/latest)
+
 ### Install as Mobile App (PWA)
 
 Network Command Center includes a Web App Manifest (`/manifest.json`), service worker (`/sw.js`), and standalone icons so it can be pinned as a mobile app on Android, iOS, and iPadOS:
