@@ -8,6 +8,32 @@ Runs out of the box on any home network in universal mode (zero hardware depende
 
 Most homelab monitoring stacks require running three or four separate containers (a speedtest tracker, an uptime monitor, a latency grapher, and a LAN scanner). Network Command Center consolidates those core workflows into one lightweight Python process backed by a single SQLite file.
 
+## Screenshots
+
+### Overview (Dark & Light)
+
+![Overview Dark Mode](docs/overview-dark.png)
+
+<details>
+<summary>View Light Mode, Speedtest, Devices, Uptime, and Analytics screenshots</summary>
+
+#### Overview (Light Mode)
+![Overview Light Mode](docs/overview-light.png)
+
+#### 3-Mode Live Speedtest & Bufferbloat Analyzer
+![Speedtest](docs/speedtest.png)
+
+#### LAN / Wi-Fi Devices, Signal RSSI & Wake-on-LAN
+![Devices](docs/devices.png)
+
+#### Service Uptime Monitors (HTTP / ICMP / TCP) & 24h Incidents
+![Uptime and Incidents](docs/uptime.png)
+
+#### Historical Speed & Multi-Layer Ping Analytics
+![Analytics](docs/analytics.png)
+
+</details>
+
 ## Features
 
 - **Multi-layer latency monitoring**: Continuously pings your Router, optional Fiber ONT/Modem, and Internet target (`1.1.1.1`) to separate local LAN/Wi-Fi faults from upstream ISP outages.
