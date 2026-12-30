@@ -1267,6 +1267,7 @@
                   <button type="button" onclick="setDevFilter('2.4G')" id="df_24G" class="seg-btn">2.4G</button>
                   <button type="button" onclick="setDevFilter('LAN')" id="df_LAN" class="seg-btn">LAN</button>
                   <button type="button" onclick="setDevFilter('UNKNOWN')" id="df_UNKNOWN" class="seg-btn">Asing</button>
+                  <button type="button" onclick="setDevFilter('BLOCKED')" id="df_BLOCKED" data-i18n="filter_blocked" class="seg-btn hidden">Diblokir</button>
                 </div>
               </div>
 
@@ -1614,10 +1615,16 @@
         wol_sent: "Magic packet WoL dikirim ke",
         wol_failed: "Gagal mengirim WoL",
         filter_pinned: "Dipin",
+        filter_blocked: "Diblokir",
         pin_ext_add: "Pin ke Ekstensi Browser",
         pin_ext_remove: "Lepas Pin dari Ekstensi",
         pin_added: "Perangkat dipin ke ekstensi browser",
-        pin_removed: "Pin perangkat dilepas"
+        pin_removed: "Pin perangkat dilepas",
+        block_title: "Blokir perangkat di router (Blacklist)",
+        unblock_title: "Buka blokir perangkat di router",
+        blocked_tag: "Diblokir",
+        block_confirm: "Blokir perangkat ini dari akses internet melalui router?",
+        unblock_confirm: "Hapus perangkat ini dari daftar blacklist router?"
       },
       en: {
         nav_monitoring: "Monitoring",
@@ -1656,10 +1663,16 @@
         wol_sent: "WoL magic packet sent to",
         wol_failed: "Failed to send WoL",
         filter_pinned: "Pinned",
+        filter_blocked: "Blocked",
         pin_ext_add: "Pin to Browser Extension",
         pin_ext_remove: "Unpin from Extension",
         pin_added: "Device pinned to browser extension",
-        pin_removed: "Device unpinned"
+        pin_removed: "Device unpinned",
+        block_title: "Block device on router (Blacklist)",
+        unblock_title: "Unblock device on router",
+        blocked_tag: "Blocked",
+        block_confirm: "Block this device from accessing the internet via the router?",
+        unblock_confirm: "Remove this device from the router blacklist?"
       }
     };
 
@@ -1717,6 +1730,7 @@
       ont_ip: "",
       internet_ip: "1.1.1.1",
       has_router_driver: false,
+      supports_blacklist: false,
       has_ont_driver: false,
       has_ont_layer: false,
       enable_lan_scan: true,
@@ -1915,6 +1929,7 @@
       document.getElementById("topoOntIp").textContent = appCfg.ont_ip || "-";
       document.getElementById("topoRouterTitle").textContent = appCfg.router_name;
       document.getElementById("topoRouterIp").textContent = appCfg.router_ip;
+      document.getElementById("df_BLOCKED")?.classList.toggle("hidden", !appCfg.supports_blacklist);
 
       const qlList = document.getElementById("quickLinksList");
       const qlSec = document.getElementById("quickLinksSection");
@@ -2405,10 +2420,11 @@
       const q = (document.getElementById("devSearch")?.value || "").trim().toLowerCase();
       const onlineOnly = document.getElementById("devOnlineOnly")?.checked ?? true;
       const list = allDevices.filter(dev => {
-        if (onlineOnly && !dev.is_online && devFilter !== "PINNED") return false;
+        if (onlineOnly && !dev.is_online && devFilter !== "PINNED" && devFilter !== "BLOCKED") return false;
         const ctype = normConnType(dev.connect_type);
         if (devFilter === "PINNED" && !dev.is_pinned) return false;
-        if (devFilter === "UNKNOWN" && dev.is_known) return false;
+        if (devFilter === "BLOCKED" && !dev.is_blocked) return false;
+        if (devFilter === "UNKNOWN" && (dev.is_known || dev.is_blocked)) return false;
         if (devFilter === "5G" && ctype !== "5G") return false;
         if (devFilter === "2.4G" && ctype !== "2.4G") return false;
         if (devFilter === "LAN" && ctype !== "LAN") return false;
@@ -2432,13 +2448,25 @@
         const trafText = (dl || ul)
           ? `<span class="t-accent mono">${dl}</span> <span class="t-muted">/</span> <span class="t-violet mono">${ul} KB/s</span>`
           : `<span class="t-muted mono">0 / 0</span>`;
-        const trustBtn = dev.is_known
-          ? `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', false)" class="text-[12px] t-secondary hover:text-[var(--text-primary)] cursor-pointer bg-transparent border-0 p-0" title="Klik untuk ubah ke Asing">Dikenal</button>`
-          : `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', true)" class="tag tag-warn cursor-pointer border-0" title="Klik untuk tandai Dikenal">Asing</button>`;
+        const trustBtn = dev.is_blocked
+          ? `<span class="tag tag-crit">${esc(t("blocked_tag"))}</span>`
+          : dev.is_known
+            ? `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', false)" class="text-[12px] t-secondary hover:text-[var(--text-primary)] cursor-pointer bg-transparent border-0 p-0" title="Klik untuk ubah ke Asing">Dikenal</button>`
+            : `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', true)" class="tag tag-warn cursor-pointer border-0" title="Klik untuk tandai Dikenal">Asing</button>`;
         const pinTitle = dev.is_pinned ? t("pin_ext_remove") : t("pin_ext_add");
         const pinBtn = `<button type="button" onclick="togglePin('${esc(dev.mac)}', ${dev.is_pinned ? "false" : "true"})" class="${dev.is_pinned ? "t-accent" : "t-muted hover:text-[var(--accent)]"} bg-transparent border-0 p-1 cursor-pointer" title="${esc(pinTitle)}" aria-label="${esc(pinTitle)} ${esc(dev.mac)}">
           <svg class="w-3.5 h-3.5" fill="${dev.is_pinned ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
         </button>`;
+        const dispName = dev.custom_name || dev.hostname || dev.mac;
+        const blockBtn = appCfg.supports_blacklist && !dev.is_protected
+          ? (dev.is_blocked
+            ? `<button type="button" onclick="toggleBlock('${esc(dev.mac)}', false, '${esc(dispName)}')" class="t-crit hover:text-[var(--ok)] bg-transparent border-0 p-1 cursor-pointer" title="${esc(t("unblock_title"))}" aria-label="${esc(t("unblock_title"))} ${esc(dev.mac)}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+              </button>`
+            : `<button type="button" onclick="toggleBlock('${esc(dev.mac)}', true, '${esc(dispName)}')" class="t-muted hover:text-[var(--crit)] bg-transparent border-0 p-1 cursor-pointer" title="${esc(t("block_title"))}" aria-label="${esc(t("block_title"))} ${esc(dev.mac)}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+              </button>`)
+          : "";
         return `<tr>
           <td>
             <div class="flex items-center gap-2">
@@ -2451,6 +2479,7 @@
               <button type="button" onclick="sendWol('${esc(dev.mac)}')" class="t-muted hover:text-[var(--ok)] bg-transparent border-0 p-1 cursor-pointer" title="${esc(t("wol_title"))}" aria-label="${esc(t("wol_title"))} ${esc(dev.mac)}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m6.364-5.364a9 9 0 11-12.728 0"/></svg>
               </button>
+              ${blockBtn}
             </div>
           </td>
           <td>${trustBtn}</td>
@@ -2477,13 +2506,25 @@
           const trafText = (dl || ul)
             ? `<span class="t-accent mono">${dl}</span>/<span class="t-violet mono">${ul} KB/s</span>`
             : `<span class="t-muted mono">0/0</span>`;
-          const trustBtn = dev.is_known
-            ? `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', false)" class="text-[11.5px] t-muted bg-transparent border-0 p-0 cursor-pointer">Dikenal</button>`
-            : `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', true)" class="tag tag-warn border-0 cursor-pointer">Asing</button>`;
+          const trustBtn = dev.is_blocked
+            ? `<span class="tag tag-crit">${esc(t("blocked_tag"))}</span>`
+            : dev.is_known
+              ? `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', false)" class="text-[11.5px] t-muted bg-transparent border-0 p-0 cursor-pointer">Dikenal</button>`
+              : `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', true)" class="tag tag-warn border-0 cursor-pointer">Asing</button>`;
           const pinTitle = dev.is_pinned ? t("pin_ext_remove") : t("pin_ext_add");
           const pinBtn = `<button type="button" onclick="togglePin('${esc(dev.mac)}', ${dev.is_pinned ? "false" : "true"})" class="${dev.is_pinned ? "t-accent" : "t-muted"} bg-transparent border-0 p-0.5 cursor-pointer shrink-0" title="${esc(pinTitle)}" aria-label="${esc(pinTitle)}">
             <svg class="w-3.5 h-3.5" fill="${dev.is_pinned ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
           </button>`;
+          const dispName = dev.custom_name || dev.hostname || dev.mac;
+          const blockBtn = appCfg.supports_blacklist && !dev.is_protected
+            ? (dev.is_blocked
+              ? `<button type="button" onclick="toggleBlock('${esc(dev.mac)}', false, '${esc(dispName)}')" class="t-crit bg-transparent border-0 p-0.5 cursor-pointer shrink-0" title="${esc(t("unblock_title"))}" aria-label="${esc(t("unblock_title"))}">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                </button>`
+              : `<button type="button" onclick="toggleBlock('${esc(dev.mac)}', true, '${esc(dispName)}')" class="t-muted bg-transparent border-0 p-0.5 cursor-pointer shrink-0" title="${esc(t("block_title"))}" aria-label="${esc(t("block_title"))}">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                </button>`)
+            : "";
           return `<div class="p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
@@ -2496,6 +2537,7 @@
                 <button type="button" onclick="sendWol('${esc(dev.mac)}')" class="t-muted bg-transparent border-0 p-0.5 cursor-pointer shrink-0" title="${esc(t("wol_title"))}" aria-label="${esc(t("wol_title"))}">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m6.364-5.364a9 9 0 11-12.728 0"/></svg>
                 </button>
+                ${blockBtn}
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 ${trustBtn}
@@ -2519,10 +2561,31 @@
 
     function setDevFilter(f) {
       devFilter = f;
-      Object.entries({ ALL: "df_ALL", PINNED: "df_PINNED", "5G": "df_5G", "2.4G": "df_24G", LAN: "df_LAN", UNKNOWN: "df_UNKNOWN" }).forEach(([k, id]) => {
+      Object.entries({ ALL: "df_ALL", PINNED: "df_PINNED", "5G": "df_5G", "2.4G": "df_24G", LAN: "df_LAN", UNKNOWN: "df_UNKNOWN", BLOCKED: "df_BLOCKED" }).forEach(([k, id]) => {
         document.getElementById(id)?.classList.toggle("active", k === f);
       });
       renderDevices();
+    }
+
+    async function toggleBlock(mac, blocked, name) {
+      const promptMsg = `${blocked ? t("block_confirm") : t("unblock_confirm")}\n\n${name || mac} (${mac})`;
+      if (!confirm(promptMsg)) return;
+      try {
+        const r = await fetch(`/api/devices/${encodeURIComponent(mac)}/block`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ blocked })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) {
+          await Promise.all([loadDevices(), loadOverview()]);
+          showToast(d.message || (blocked ? "Perangkat diblokir" : "Blokir dibuka"));
+        } else {
+          showToast(d.detail || "Gagal mengubah status blokir");
+        }
+      } catch (_) {
+        showToast("Gagal menghubungi server");
+      }
     }
 
     function jumpToUnknownDevices() {

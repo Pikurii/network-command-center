@@ -13,9 +13,10 @@ from app.db import now_iso
 
 
 class TendaAxAdapter(RouterAdapter):
-    """Telemetry & reboot adapter for Tenda AX series routers (e.g. AX12 Pro V3.0)."""
+    """Telemetry, reboot, and MAC blacklist adapter for Tenda AX series routers (e.g. AX12 Pro V3.0)."""
 
     driver_id = "tenda_ax"
+    supports_blacklist = True
     AES_IV_HEX = b"EU5H62G9ICGRNI43".hex()
 
     def __init__(self, ip: str, username: str, password: str, data_dir: str, model_fallback: str = "Tenda AX"):
@@ -60,6 +61,18 @@ class TendaAxAdapter(RouterAdapter):
         )
         return p.stdout
 
+    @classmethod
+    def _aes_encrypt(cls, plain_str: str, key_str: str) -> str:
+        key_hex = key_str.encode("utf-8").hex()
+        p = subprocess.run(
+            ["openssl", "enc", "-aes-128-cbc", "-e", "-base64", "-A", "-K", key_hex, "-iv", cls.AES_IV_HEX],
+            input=plain_str,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        return p.stdout.strip()
+
     def _login(self, client: httpx.Client) -> bool:
         if time.time() < self.retry_after:
             return False
@@ -92,7 +105,7 @@ class TendaAxAdapter(RouterAdapter):
                 if not self.session["stok"] and not self._login(c):
                     return {"enabled": True, "connected": False, "driver": self.driver_id}
 
-                mods = "wanStatus,wifiBasicCfg,deviceList"
+                mods = "wanStatus,wifiBasicCfg,deviceList,macFilter"
                 g = c.get(f"http://{self.ip}/;stok={self.session['stok']}/goform/getModules?modules={mods}")
                 if g.status_code != 200 or not g.text.strip().startswith("{"):
                     if not self._login(c):
@@ -110,7 +123,17 @@ class TendaAxAdapter(RouterAdapter):
                 wan = data.get("wanStatus", {})
                 wifi = data.get("wifiBasicCfg", {})
                 dev_list = data.get("deviceList", [])
+                mf = data.get("macFilter", {}) if isinstance(data.get("macFilter"), dict) else {}
                 clients = dev_list[0].get("onlineList", []) if (dev_list and isinstance(dev_list, list)) else []
+                raw_bl = mf.get("blackList") if isinstance(mf.get("blackList"), list) else []
+                blacklist = [
+                    {
+                        "mac": (b.get("mac") or "").strip().upper(),
+                        "hostname": (b.get("hostname") or "").strip(),
+                    }
+                    for b in raw_bl
+                    if b.get("mac")
+                ]
 
                 normalized_clients = []
                 for cl in clients:
@@ -151,11 +174,111 @@ class TendaAxAdapter(RouterAdapter):
                         "mac": wifi.get("wifiMac_5g", "-"),
                     },
                     "clients": normalized_clients,
+                    "blacklist": blacklist,
+                    "mac_filter_enabled": bool(mf.get("macFilterEn", False)),
+                    "mac_filter_mode": (mf.get("curFilterMode") or "deny").lower(),
                     "last_updated": now_iso(),
                 }
         except Exception as e:
             print("Poll Tenda error:", e)
             return {"enabled": True, "connected": False, "driver": self.driver_id}
+        finally:
+            self.lock.release()
+
+    def set_blacklist(self, mac: str, hostname: str, blocked: bool) -> Tuple[bool, str, list]:
+        if not self.password:
+            return False, "Password router belum dikonfigurasi di .env.", []
+        target_mac = (mac or "").strip().upper()
+        if not target_mac:
+            return False, "Alamat MAC tidak valid.", []
+        if not self.lock.acquire(timeout=8):
+            return False, "Router sedang sibuk, coba lagi sebentar.", []
+        try:
+            with httpx.Client(timeout=8) as c:
+                if not self.session["stok"] and not self._login(c):
+                    return False, "Gagal login ke Router Tenda (sesi sedang dipakai).", []
+
+                g = c.get(f"http://{self.ip}/;stok={self.session['stok']}/goform/getModules?modules=macFilter")
+                if g.status_code != 200 or not g.text.strip().startswith("{"):
+                    if not self._login(c):
+                        return False, "Sesi Router Tenda kedaluwarsa dan gagal login ulang.", []
+                    g = c.get(f"http://{self.ip}/;stok={self.session['stok']}/goform/getModules?modules=macFilter")
+
+                if g.status_code != 200 or not g.text.strip().startswith("{"):
+                    return False, f"Gagal membaca daftar blacklist router (HTTP {g.status_code}).", []
+
+                raw = self._aes_decrypt(g.json().get("data", ""), self.session["sign"])
+                if not raw.strip().startswith("{"):
+                    return False, "Gagal mendekripsi respons macFilter dari router.", []
+                mf = json.loads(raw).get("macFilter", {}) or {}
+
+                cur_mode = (mf.get("curFilterMode") or "deny").lower()
+                if mf.get("macFilterEn") and cur_mode == "allow":
+                    return (
+                        False,
+                        "Router sedang memakai mode Whitelist. Ubah ke mode Blacklist di web router dulu agar perangkat lain tidak terputus.",
+                        [],
+                    )
+
+                existing = mf.get("blackList") if isinstance(mf.get("blackList"), list) else []
+                clean_list = []
+                seen = set()
+                for item in existing:
+                    imac = (item.get("mac") or "").strip()
+                    if not imac:
+                        continue
+                    u = imac.upper()
+                    if u in seen:
+                        continue
+                    seen.add(u)
+                    clean_list.append({"hostname": (item.get("hostname") or "").strip(), "mac": imac})
+
+                if blocked:
+                    if target_mac not in seen:
+                        clean_name = (hostname or target_mac).strip()[:32]
+                        clean_list.append({"hostname": clean_name, "mac": target_mac.lower()})
+                else:
+                    clean_list = [item for item in clean_list if item["mac"].upper() != target_mac]
+
+                payload = {
+                    "macFilter": {
+                        "macFilterEn": True if clean_list else False,
+                        "curFilterMode": "deny",
+                        "blackList": clean_list,
+                    }
+                }
+                enc = self._aes_encrypt(json.dumps(payload, separators=(",", ":")), self.session["sign"])
+                r = c.post(
+                    f"http://{self.ip}/;stok={self.session['stok']}/goform/setModules?modules=macFilter",
+                    json={"data": enc},
+                )
+                if r.status_code != 200:
+                    return False, f"Router menolak perubahan blacklist (HTTP {r.status_code}).", []
+
+                resp_text = r.text.strip()
+                if resp_text.startswith("{"):
+                    rj = r.json()
+                    if "data" in rj:
+                        dec = self._aes_decrypt(rj["data"], self.session["sign"])
+                        if dec.strip().startswith("{"):
+                            dj = json.loads(dec)
+                            if dj.get("errCode") not in (None, 0, "0"):
+                                return False, f"Router mengembalikan error code {dj.get('errCode')}.", []
+                    elif rj.get("errCode") not in (None, 0, "0"):
+                        return False, f"Router mengembalikan error code {rj.get('errCode')}.", []
+
+                normalized = [
+                    {"mac": x["mac"].upper(), "hostname": x.get("hostname", "")}
+                    for x in clean_list
+                ]
+                msg = (
+                    f"{hostname or target_mac} ({target_mac}) berhasil diblokir di router."
+                    if blocked
+                    else f"{hostname or target_mac} ({target_mac}) berhasil dibuka blokirnya."
+                )
+                return True, msg, normalized
+        except Exception as e:
+            return False, f"Gagal mengubah blacklist router: {e}", []
         finally:
             self.lock.release()
 

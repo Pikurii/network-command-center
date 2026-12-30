@@ -6,6 +6,7 @@ class RouterAdapter(ABC):
     """Base interface for optional Wi-Fi router telemetry & control plugins."""
 
     driver_id: str = "none"
+    supports_blacklist: bool = False
 
     @abstractmethod
     def poll(self) -> Dict[str, Any]:
@@ -14,6 +15,10 @@ class RouterAdapter(ABC):
     @abstractmethod
     def reboot(self) -> Tuple[bool, str]:
         """Trigger a remote router reboot. Returns (success, message)."""
+
+    def set_blacklist(self, mac: str, hostname: str, blocked: bool) -> Tuple[bool, str, list]:
+        """Block or unblock a client MAC on the router. Returns (success, message, updated_blacklist)."""
+        return False, "Router driver ini belum mendukung fitur blacklist MAC.", []
 
 
 class OntAdapter(ABC):
@@ -49,6 +54,9 @@ class NullRouterAdapter(RouterAdapter):
             "wifi_24g": {"enabled": False, "ssid": "-", "mac": "-"},
             "wifi_5g": {"enabled": False, "ssid": "-", "mac": "-"},
             "clients": [],
+            "blacklist": [],
+            "mac_filter_enabled": False,
+            "mac_filter_mode": "deny",
             "last_updated": None,
         }
 

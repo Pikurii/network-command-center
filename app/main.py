@@ -170,6 +170,7 @@ def api_config():
         "dns_check_ip": cfg.dns_check_ip or cfg.router_ip,
         "has_router_driver": cfg.router_driver != "none",
         "router_driver": cfg.router_driver,
+        "supports_blacklist": bool(getattr(svc.router_adapter, "supports_blacklist", False)),
         "has_ont_driver": cfg.ont_driver != "none",
         "ont_driver": cfg.ont_driver,
         "has_ont_layer": bool(cfg.ont_ip),
@@ -295,9 +296,48 @@ def api_charts(hours: int = 24):
 # --- Devices ---
 @app.get("/api/devices")
 def api_devices():
+    rtr = svc.live_telemetry.get("router", {})
+    bl_entries = rtr.get("blacklist") if isinstance(rtr.get("blacklist"), list) else []
+    bl_map = {str(b.get("mac", "")).upper(): (b.get("hostname") or "").strip() for b in bl_entries if b.get("mac")}
+    protected = svc.get_protected_macs()
     with db.connect() as conn:
         rows = conn.execute("SELECT * FROM devices ORDER BY is_pinned DESC, is_online DESC, down_kbps DESC, ip ASC").fetchall()
-    return {"devices": [dict(r) for r in rows], "is_scan_running": svc.is_scan_running}
+    devices = []
+    seen_macs = set()
+    for r in rows:
+        d = dict(r)
+        m = (d.get("mac") or "").upper()
+        seen_macs.add(m)
+        d["is_blocked"] = m in bl_map
+        d["is_protected"] = m in protected
+        devices.append(d)
+    for m, hname in bl_map.items():
+        if m not in seen_macs:
+            devices.append({
+                "mac": m,
+                "ip": "-",
+                "hostname": hname or m,
+                "vendor": "",
+                "custom_name": "",
+                "connect_type": "LAN",
+                "rssi": "",
+                "link_rate": 0,
+                "down_kbps": 0,
+                "up_kbps": 0,
+                "first_seen": "",
+                "last_seen": "",
+                "is_online": 0,
+                "is_known": 0,
+                "is_pinned": 0,
+                "is_blocked": True,
+                "is_protected": False,
+            })
+    return {
+        "devices": devices,
+        "is_scan_running": svc.is_scan_running,
+        "supports_blacklist": bool(getattr(svc.router_adapter, "supports_blacklist", False)),
+        "blocked_count": len(bl_map),
+    }
 
 
 class RenameDeviceReq(BaseModel):
@@ -339,6 +379,18 @@ async def api_wol_device(mac: str):
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
     return {"status": "ok", "message": msg}
+
+
+class BlockDeviceReq(BaseModel):
+    blocked: bool
+
+
+@app.post("/api/devices/{mac}/block")
+async def api_block_device(mac: str, req: BlockDeviceReq):
+    ok, msg = await asyncio.to_thread(svc.set_device_blocked_sync, mac, req.blocked)
+    if not ok:
+        raise HTTPException(status_code=400, detail=msg)
+    return {"status": "ok", "blocked": req.blocked, "message": msg}
 
 
 @app.post("/api/devices/scan")

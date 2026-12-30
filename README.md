@@ -45,7 +45,7 @@ Most homelab monitoring stacks require running three or four separate containers
 - **Custom uptime monitors**: Monitor HTTP/HTTPS URLs, ICMP Ping hosts, and TCP ports (`host:port`) with 24h uptime calculation, response time tracking, and down/recovery alerts.
 - **LAN inventory, Trusted MAC & Wake-on-LAN**: Periodic ARP and `nmap` discovery with custom device names, unknown-device alerts, one-click Wake-on-LAN magic packets, and responsive mobile cards.
 - **Optional hardware adapters**:
-  - `ROUTER_DRIVER=tenda_ax`: Live WAN Mbps sparklines, Wi-Fi 5G/2.4G SSIDs and client counts, per-client RSSI/link rates, cached session persistence, and remote reboot.
+  - `ROUTER_DRIVER=tenda_ax`: Live WAN Mbps sparklines, Wi-Fi 5G/2.4G SSIDs and client counts, per-client RSSI/link rates, cached session persistence, remote MAC blacklist/unblock, and remote reboot.
   - `ONT_DRIVER=huawei_eg8145v5`: GPON Optical Rx/Tx power (dBm) with fiber health gauge, transceiver temperature, CPU/RAM load, LAN 1-4 link states, and reboot-persistent monthly bandwidth quota.
   - Leave either driver set to `none` to hide unused hardware panels automatically.
 - **Homelab integrations & exports**: Prometheus `/metrics` endpoint, compact `/api/summary` JSON for Homepage or Home Assistant, CSV exports for speedtests and incidents, and Discord/Telegram webhook alerts.
@@ -174,7 +174,7 @@ Monitor live ping in your browser toolbar badge, receive desktop outage alerts, 
 ## Adding a Router or ONT Adapter
 
 1. Create a module under `app/adapters/` inheriting from `RouterAdapter` or `OntAdapter` in `app/adapters/base.py`.
-2. Implement `poll()` and `reboot()`.
+2. Implement `poll()`, `reboot()`, and optionally `supports_blacklist = True` with `set_blacklist(mac, hostname, blocked)`.
 3. Register the driver identifier inside `create_router_adapter()` or `create_ont_adapter()` in `app/adapters/__init__.py`.
 4. Set `ROUTER_DRIVER` or `ONT_DRIVER` in `.env`.
 
@@ -190,6 +190,7 @@ Monitor live ping in your browser toolbar badge, receive desktop outage alerts, 
 | `GET` | `/api/charts?hours=24` | Historical speedtest and multi-layer ping series |
 | `GET` | `/api/devices` | LAN/Wi-Fi inventory with Trusted MAC, pin state, and RSSI metadata |
 | `POST` | `/api/devices/{mac}/pin` | Pin or unpin a device for the companion browser extension |
+| `POST` | `/api/devices/{mac}/block` | Block or unblock a client MAC on the router (when supported by the active router adapter) |
 | `POST` | `/api/devices/{mac}/wol` | Send a Wake-on-LAN magic packet to a device |
 | `POST` | `/api/speedtest/run` | Start a live streaming speedtest (`cloudflare` or `ookla`) |
 | `GET` | `/api/speedtest/live` | Real-time speedtest progress, curves, bufferbloat, and quality grades |

@@ -74,6 +74,9 @@ class NetworkMonitorService:
                 "wifi_24g": {"enabled": False, "ssid": "-", "mac": "-"},
                 "wifi_5g": {"enabled": False, "ssid": "-", "mac": "-"},
                 "clients": [],
+                "blacklist": [],
+                "mac_filter_enabled": False,
+                "mac_filter_mode": "deny",
                 "last_updated": None,
             },
             "wan": {
@@ -1296,3 +1299,72 @@ class NetworkMonitorService:
 
         summary = f"Semua {len(checks)} pemeriksaan sehat! Jaringan dalam kondisi optimal." if not issues else " | ".join(issues)
         return {"overall": overall, "summary": summary, "checks": checks, "ts": now_iso()}
+
+    # --- Router MAC Blacklist ---
+    def get_protected_macs(self) -> set:
+        protected = set()
+        # Local host network interfaces (prevents blocking the monitoring server itself)
+        try:
+            import glob
+            for path in glob.glob("/sys/class/net/*/address"):
+                try:
+                    val = open(path, "r", encoding="utf-8").read().strip().upper()
+                    if val and val != "00:00:00:00:00:00":
+                        protected.add(val)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        # Router Wi-Fi MACs & primary router IP entry in DB
+        rtr = self.live_telemetry.get("router", {})
+        for k in ("wifi_24g", "wifi_5g"):
+            m = ((rtr.get(k) or {}).get("mac") or "").strip().upper()
+            if m and m != "-":
+                protected.add(m)
+        if self.cfg.router_ip:
+            try:
+                with self.db.connect() as db:
+                    rows = db.execute("SELECT mac FROM devices WHERE ip = ?", (self.cfg.router_ip,)).fetchall()
+                    for r in rows:
+                        if r["mac"]:
+                            protected.add(r["mac"].upper())
+            except Exception:
+                pass
+        return protected
+
+    def set_device_blocked_sync(self, mac: str, blocked: bool) -> Tuple[bool, str]:
+        if not getattr(self.router_adapter, "supports_blacklist", False):
+            return False, "Router driver aktif belum mendukung fitur blacklist MAC."
+        clean_mac = (mac or "").strip().upper()
+        if not re.match(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$", clean_mac):
+            return False, "Format alamat MAC tidak valid."
+
+        if blocked:
+            if clean_mac in self.get_protected_macs():
+                return False, "Perangkat ini adalah router atau server monitor sendiri dan dilindungi dari pemblokiran."
+
+        hostname = clean_mac
+        with self.db.connect() as db:
+            row = db.execute("SELECT custom_name, hostname, ip FROM devices WHERE mac = ?", (clean_mac,)).fetchone()
+            if row:
+                if blocked and self.cfg.router_ip and row["ip"] == self.cfg.router_ip:
+                    return False, "Tidak dapat memblokir IP router utama."
+                hostname = (row["custom_name"] or row["hostname"] or clean_mac).strip()
+
+        ok, msg, updated_bl = self.router_adapter.set_blacklist(clean_mac, hostname, blocked)
+        if ok:
+            rtr = self.live_telemetry.get("router")
+            if isinstance(rtr, dict):
+                rtr["blacklist"] = updated_bl
+                rtr["mac_filter_enabled"] = bool(updated_bl)
+            if blocked:
+                with self.db.connect() as db:
+                    db.execute("UPDATE devices SET is_online = 0, down_kbps = 0, up_kbps = 0 WHERE mac = ?", (clean_mac,))
+            self.trigger_alert(
+                "DEVICE_BLOCKED" if blocked else "DEVICE_UNBLOCKED",
+                "WARNING" if blocked else "OK",
+                "Perangkat Diblokir" if blocked else "Blokir Perangkat Dibuka",
+                f"{hostname} ({clean_mac}) {'dimasukkan ke blacklist router' if blocked else 'dihapus dari blacklist router'}.",
+                cooldown_sec=0,
+            )
+        return ok, msg
