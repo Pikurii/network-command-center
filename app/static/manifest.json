@@ -1,0 +1,31 @@
+{
+  "name": "Network Command Center",
+  "short_name": "Net Command",
+  "description": "Self-hosted homelab network monitor, SLA uptime, speedtest, LAN inventory, and router telemetry.",
+  "start_url": "/#overview",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#141415",
+  "background_color": "#141415",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

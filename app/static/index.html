@@ -2,9 +2,17 @@
 <html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
+  <meta id="metaThemeColor" name="theme-color" content="#141415" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Net Command" />
   <title>Network Command Center</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -724,6 +732,10 @@
             <span id="themeLabel">Terang</span>
           </button>
         </div>
+        <button type="button" id="btnInstallPwa" onclick="installPwa()" class="hidden btn btn-sm btn-secondary w-full mt-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span data-i18n="btn_install_app">Pasang aplikasi</span>
+        </button>
       </div>
     </aside>
 
@@ -1624,7 +1636,8 @@
         unblock_title: "Buka blokir perangkat di router",
         blocked_tag: "Diblokir",
         block_confirm: "Blokir perangkat ini dari akses internet melalui router?",
-        unblock_confirm: "Hapus perangkat ini dari daftar blacklist router?"
+        unblock_confirm: "Hapus perangkat ini dari daftar blacklist router?",
+        btn_install_app: "Pasang aplikasi"
       },
       en: {
         nav_monitoring: "Monitoring",
@@ -1672,7 +1685,8 @@
         unblock_title: "Unblock device on router",
         blocked_tag: "Blocked",
         block_confirm: "Block this device from accessing the internet via the router?",
-        unblock_confirm: "Remove this device from the router blacklist?"
+        unblock_confirm: "Remove this device from the router blacklist?",
+        btn_install_app: "Install app"
       }
     };
 
@@ -1803,6 +1817,32 @@
       document.getElementById("themeIconSun").classList.toggle("hidden", !isDark);
       document.getElementById("themeIconMoon").classList.toggle("hidden", isDark);
       document.getElementById("themeLabel").textContent = isDark ? t("theme_light") : t("theme_dark");
+      const metaTheme = document.getElementById("metaThemeColor");
+      if (metaTheme) metaTheme.setAttribute("content", isDark ? "#141415" : "#fafafa");
+    }
+
+    /* PWA Registration & Install Prompt */
+    let deferredInstallPrompt = null;
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("btnInstallPwa")?.classList.remove("hidden");
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      document.getElementById("btnInstallPwa")?.classList.add("hidden");
+    });
+    async function installPwa() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (_) {}
+      deferredInstallPrompt = null;
+      document.getElementById("btnInstallPwa")?.classList.add("hidden");
     }
     function toggleTheme() {
       const next = getEffectiveTheme() === "dark" ? "light" : "dark";

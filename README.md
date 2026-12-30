@@ -49,7 +49,7 @@ Most homelab monitoring stacks require running three or four separate containers
   - `ONT_DRIVER=huawei_eg8145v5`: GPON Optical Rx/Tx power (dBm) with fiber health gauge, transceiver temperature, CPU/RAM load, LAN 1-4 link states, and reboot-persistent monthly bandwidth quota.
   - Leave either driver set to `none` to hide unused hardware panels automatically.
 - **Homelab integrations & exports**: Prometheus `/metrics` endpoint, compact `/api/summary` JSON for Homepage or Home Assistant, CSV exports for speedtests and incidents, and Discord/Telegram webhook alerts.
-- **UI & access control**: Obsidian/Graphite dark and light themes, English and Indonesian switcher (`EN` / `ID`), optional ISP plan target percentage, and optional HTTP Basic Auth.
+- **UI, PWA & access control**: Obsidian/Graphite dark and light themes, installable Progressive Web App (PWA) for Android, iOS, and desktop, English and Indonesian switcher (`EN` / `ID`), optional ISP plan target percentage, and optional HTTP Basic Auth.
 
 ## Quick Start
 

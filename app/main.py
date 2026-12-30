@@ -30,7 +30,13 @@ app = FastAPI(title=cfg.app_title)
 # --- Optional HTTP Basic Auth Middleware (active only when DASHBOARD_AUTH_USER & PASS are set) ---
 @app.middleware("http")
 async def basic_auth_middleware(request: Request, call_next):
-    if cfg.auth_user and cfg.auth_pass and request.url.path != "/api/health":
+    public_paths = ("/api/health", "/manifest.json", "/sw.js")
+    if (
+        cfg.auth_user
+        and cfg.auth_pass
+        and request.url.path not in public_paths
+        and not request.url.path.startswith("/static/icons/")
+    ):
         auth = request.headers.get("Authorization", "")
         ok = False
         if auth.startswith("Basic "):
@@ -146,6 +152,24 @@ def index():
     return FileResponse(
         os.path.join(STATIC_DIR, "index.html"),
         headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+    )
+
+
+@app.get("/manifest.json")
+def pwa_manifest():
+    return FileResponse(
+        os.path.join(STATIC_DIR, "manifest.json"),
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/sw.js")
+def pwa_service_worker():
+    return FileResponse(
+        os.path.join(STATIC_DIR, "sw.js"),
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Service-Worker-Allowed": "/"},
     )
 
 
