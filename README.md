@@ -149,6 +149,14 @@ Exported gauges include `ncc_ping_latency_ms`, `ncc_ping_packet_loss_percent`, `
 
 Monitor live ping in your browser toolbar badge, receive desktop outage alerts, wake pinned LAN devices via WoL, and inspect uptime monitors with the companion extension: [network-command-center-extension](https://github.com/Pikurii/network-command-center-extension).
 
+### Install as Mobile App (PWA)
+
+Network Command Center includes a Web App Manifest (`/manifest.json`), service worker (`/sw.js`), and standalone icons so it can be pinned as a mobile app on Android, iOS, and iPadOS:
+
+- **Android (Chrome)**: Open the dashboard URL, tap the browser menu, and select **Install app** (or **Add to Home screen**).
+- **iOS / iPadOS (Safari)**: Open the dashboard URL, tap **Share**, and select **Add to Home Screen**.
+- **Full standalone mode & remote access**: Chromium on Android requires **HTTPS** to trigger the native standalone PWA installer (plain LAN HTTP creates a standard shortcut). Expose the dashboard through a reverse proxy or Cloudflare Tunnel with HTTPS, and enable `DASHBOARD_AUTH_USER` / `DASHBOARD_AUTH_PASS` (or Cloudflare Access / Authelia) before exposing it outside your LAN.
+
 ## Project Structure
 
 ```text
