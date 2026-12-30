@@ -145,6 +145,10 @@ Exported gauges include `ncc_ping_latency_ms`, `ncc_ping_packet_loss_percent`, `
           format: number
 ```
 
+### Browser Extension Companion (Manifest V3)
+
+Monitor live ping in your browser toolbar badge, receive desktop outage alerts, wake pinned LAN devices via WoL, and inspect uptime monitors with the companion extension: [network-command-center-extension](https://github.com/Pikurii/network-command-center-extension).
+
 ## Project Structure
 
 ```text
@@ -184,7 +188,8 @@ Exported gauges include `ncc_ping_latency_ms`, `ncc_ping_packet_loss_percent`, `
 | `GET` | `/api/summary` | Compact flat JSON for Homepage / Home Assistant widgets |
 | `GET` | `/metrics` | Prometheus exposition format metrics |
 | `GET` | `/api/charts?hours=24` | Historical speedtest and multi-layer ping series |
-| `GET` | `/api/devices` | LAN/Wi-Fi inventory with Trusted MAC and RSSI metadata |
+| `GET` | `/api/devices` | LAN/Wi-Fi inventory with Trusted MAC, pin state, and RSSI metadata |
+| `POST` | `/api/devices/{mac}/pin` | Pin or unpin a device for the companion browser extension |
 | `POST` | `/api/devices/{mac}/wol` | Send a Wake-on-LAN magic packet to a device |
 | `POST` | `/api/speedtest/run` | Start a live streaming speedtest (`cloudflare` or `ookla`) |
 | `GET` | `/api/speedtest/live` | Real-time speedtest progress, curves, bufferbloat, and quality grades |
