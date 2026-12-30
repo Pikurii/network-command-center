@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Compile check all Python modules
+        run: python -m compileall -q app
+
+      - name: Run core config, adapter, and database smoke test
+        run: |
+          python - <<'EOF'
+          import os, tempfile
+          from app.config import load_config
+          from app.db import Database, now_iso
+          from app.adapters import create_router_adapter, create_ont_adapter
+
+          with tempfile.TemporaryDirectory() as tmp:
+              os.environ["DATA_DIR"] = tmp
+              os.environ["ROUTER_DRIVER"] = "none"
+              os.environ["ONT_DRIVER"] = "none"
+              cfg = load_config()
+              assert create_router_adapter(cfg).driver_id == "none"
+              assert create_ont_adapter(cfg).driver_id == "none"
+              db = Database(cfg)
+              db.init()
+              with db.connect() as conn:
+                  conn.execute(
+                      "INSERT INTO pings (ts, tenda_ms, ont_ms, internet_ms, tenda_loss, ont_loss, internet_loss) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                      (now_iso(), 0.5, None, 11.2, 0.0, 0.0, 0.0),
+                  )
+                  u = db.compute_uptime_24h(conn)
+                  assert u["total_samples"] == 1
+                  assert u["uptime_pct"] == 100.0
+          print("Core smoke tests passed.")
+          EOF
