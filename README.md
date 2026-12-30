@@ -149,6 +149,10 @@ Exported gauges include `ncc_ping_latency_ms`, `ncc_ping_packet_loss_percent`, `
 
 Monitor live ping in your browser toolbar badge, receive desktop outage alerts, wake pinned LAN devices via WoL, and inspect uptime monitors with the companion extension: [network-command-center-extension](https://github.com/Pikurii/network-command-center-extension).
 
+### Native Android App
+
+Monitor your network on Android with Dual-URL LAN/Remote auto-routing, background outage & unknown-device alerts, 4x2 homescreen widget, 1-tap Wake-on-LAN, and router MAC blocking: [network-command-center-android](https://github.com/Pikurii/network-command-center-android).
+
 ### Install as Mobile App (PWA)
 
 Network Command Center includes a Web App Manifest (`/manifest.json`), service worker (`/sw.js`), and standalone icons so it can be pinned as a mobile app on Android, iOS, and iPadOS:
