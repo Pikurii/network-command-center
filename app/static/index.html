@@ -1,0 +1,3463 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Network Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ncc_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-sidebar: #0f0f10;
+      --bg-page: #141415;
+      --bg-card: #19191b;
+      --bg-raised: #222225;
+      --bg-hover: rgba(237, 237, 237, 0.04);
+      --border: rgba(237, 237, 237, 0.08);
+      --border-strong: rgba(237, 237, 237, 0.14);
+      --text-primary: #ededed;
+      --text-secondary: #a1a1a6;
+      --text-muted: #787880;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --btn-primary-bg: #ededed;
+      --btn-primary-text: #0f0f10;
+      --btn-primary-hover: #ffffff;
+      --ok: #4cc38a;
+      --ok-soft: rgba(76, 195, 138, 0.12);
+      --warn: #e5a93c;
+      --warn-soft: rgba(229, 169, 60, 0.12);
+      --crit: #e5484d;
+      --crit-soft: rgba(229, 72, 77, 0.13);
+      --violet: #a78bfa;
+      --sb-thumb: rgba(237, 237, 237, 0.18);
+      --sb-track: transparent;
+      --shadow-card: none;
+      --shadow-dialog: 0 24px 48px rgba(0, 0, 0, 0.55);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg-sidebar: #f4f4f5;
+      --bg-page: #fafafa;
+      --bg-card: #ffffff;
+      --bg-raised: #f1f1f3;
+      --bg-hover: rgba(23, 23, 23, 0.035);
+      --border: rgba(23, 23, 23, 0.08);
+      --border-strong: rgba(23, 23, 23, 0.15);
+      --text-primary: #171717;
+      --text-secondary: #525252;
+      --text-muted: #737373;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --btn-primary-bg: #171717;
+      --btn-primary-text: #ffffff;
+      --btn-primary-hover: #2c2c2e;
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.10);
+      --warn: #b45309;
+      --warn-soft: rgba(217, 119, 6, 0.11);
+      --crit: #dc2626;
+      --crit-soft: rgba(220, 38, 38, 0.10);
+      --violet: #7c3aed;
+      --sb-thumb: rgba(23, 23, 23, 0.22);
+      --sb-track: transparent;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-dialog: 0 20px 44px rgba(0, 0, 0, 0.14);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: var(--sb-thumb) var(--sb-track);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      * { scrollbar-width: auto; }
+      *::-webkit-scrollbar { width: 8px; height: 8px; }
+      *::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 999px; }
+      *::-webkit-scrollbar-track { background: var(--sb-track); }
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell Layout */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      width: 244px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 40;
+      transition: transform 220ms var(--ease);
+    }
+
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-page);
+    }
+
+    .topbar {
+      height: 56px;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-page);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 16px;
+    }
+
+    .content-wrap {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Mobile Sidebar Drawer */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      z-index: 35;
+    }
+
+    @media (max-width: 1023px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .topbar { padding: 0 16px; }
+      .content-wrap { padding: 16px; gap: 16px; }
+    }
+
+    /* Surfaces & Cards (One border level only — no border inside border) */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hairline-b { border-bottom: 1px solid var(--border); }
+    .hairline-t { border-top: 1px solid var(--border); }
+    .hairline-r { border-right: 1px solid var(--border); }
+
+    /* Typography helpers */
+    .t-primary { color: var(--text-primary); }
+    .t-secondary { color: var(--text-secondary); }
+    .t-muted { color: var(--text-muted); }
+    .t-accent { color: var(--accent); }
+    .t-violet { color: var(--violet); }
+    .t-ok { color: var(--ok); }
+    .t-warn { color: var(--warn); }
+    .t-crit { color: var(--crit); }
+
+    /* Navigation Items */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid transparent;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .nav-item.active {
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      border-color: var(--border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    html[data-theme="light"] .nav-item.active {
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+    .nav-item svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      stroke-width: 1.65;
+      color: var(--text-muted);
+      transition: color 140ms var(--ease);
+    }
+    .nav-item.active svg, .nav-item:hover svg {
+      color: var(--text-primary);
+    }
+    .nav-count {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* Buttons (Quiet chrome: 1 primary action + calm secondary buttons) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:focus-visible, .nav-item:focus-visible, .seg-btn:focus-visible, .field:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--btn-primary-hover); }
+
+    .btn-secondary {
+      background: var(--bg-raised);
+      border-color: var(--border);
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--bg-card);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--crit);
+    }
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--crit-soft);
+      border-color: rgba(229, 72, 77, 0.35);
+    }
+
+    /* Segmented Control (Replaces pill clusters & ugly native <select>) */
+    .seg-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active {
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+    }
+    html[data-theme="light"] .seg-btn.active {
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Form Inputs */
+    .field {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-size: 13px;
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+    }
+    .field::placeholder { color: var(--text-muted); }
+    .field:hover { border-color: var(--border-strong); }
+    .field:focus { border-color: var(--accent); outline: none; }
+    .field:disabled { opacity: 0.45; cursor: not-allowed; }
+    .field-group-disabled { opacity: 0.48; transition: opacity 150ms var(--ease); }
+
+    /* Custom Matte Toggle Switch (Eliminates ugly native white Windows checkboxes) */
+    .ui-switch {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      width: 34px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+      margin: 0;
+      transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+    }
+    .ui-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--text-secondary);
+      transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+    }
+    .ui-switch:checked {
+      background: var(--ok);
+      border-color: var(--ok);
+    }
+    .ui-switch:checked::after {
+      transform: translateX(14px);
+      background: #ffffff;
+    }
+    .ui-switch:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Status Indicators & Tags */
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-ok { background: var(--ok); }
+    .dot-warn { background: var(--warn); }
+    .dot-crit { background: var(--crit); }
+    .dot-muted { background: var(--text-muted); opacity: 0.5; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+    .tag-neutral { background: var(--bg-raised); color: var(--text-secondary); }
+    .tag-ok { background: var(--ok-soft); color: var(--ok); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); }
+    .tag-crit { background: var(--crit-soft); color: var(--crit); }
+    .tag-accent { background: var(--accent-soft); color: var(--accent); }
+
+    /* Uptime 24h Heartbeat Strip */
+    .sla-bar {
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .sla-seg {
+      height: 24px;
+      border-radius: 4px;
+      transition: transform 120ms var(--ease), opacity 120ms var(--ease);
+    }
+    .sla-seg:hover { transform: scaleY(1.16); opacity: 0.92; }
+    .sla-ok { background: var(--ok); opacity: 0.85; }
+    .sla-warn { background: var(--warn); }
+    .sla-crit { background: var(--crit); }
+    .sla-nodata { background: var(--bg-raised); }
+
+    /* Optical Gauge (One rich visual moment) */
+    .optic-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e5484d 0%, #e5a93c 22%, #4cc38a 38%, #4cc38a 76%, #e5a93c 90%, #e5484d 100%);
+    }
+    .optic-thumb {
+      position: absolute;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--text-primary);
+      border: 2px solid var(--bg-card);
+      transform: translate(-50%, -50%);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      transition: left 260ms var(--ease);
+    }
+
+    /* Progress Bars */
+    .meter-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--bg-raised);
+      overflow: hidden;
+    }
+
+    /* Signal RSSI Bars */
+    .sig-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+    .sig-bars span { width: 2.5px; border-radius: 1px; background: var(--border-strong); }
+    .sig-bars span.on-good { background: var(--ok); }
+    .sig-bars span.on-mid { background: var(--warn); }
+    .sig-bars span.on-bad { background: var(--crit); }
+
+    /* Responsive Accessible Table */
+    .table-region {
+      overflow-x: auto;
+      width: 100%;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 13px;
+    }
+    .data-table thead th {
+      text-align: left;
+      font-weight: 500;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      white-space: nowrap;
+    }
+    .data-table tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .data-table tbody tr:hover { background: var(--bg-hover); }
+
+    /* Incident / Alert List Rows (Clean hairlines + 2px left status marker — NO boxes inside boxes) */
+    .feed-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      border-left: 2px solid transparent;
+      transition: background-color 140ms var(--ease);
+    }
+    .feed-row:last-child { border-bottom: none; }
+    .feed-row:hover { background: var(--bg-hover); }
+    .feed-row.sev-crit { border-left-color: var(--crit); }
+    .feed-row.sev-warn { border-left-color: var(--warn); }
+    .feed-row.sev-ok { border-left-color: var(--ok); }
+
+    /* Native Modal <dialog> (Modern Web Guidance compliant) */
+    dialog.modal-dialog {
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-dialog);
+      width: min(520px, calc(100vw - 32px));
+      max-height: calc(100vh - 48px);
+      overflow: hidden;
+    }
+    dialog.modal-dialog.modal-sm { width: min(440px, calc(100vw - 32px)); }
+    dialog.modal-dialog:modal {
+      overscroll-behavior: contain;
+    }
+    dialog.modal-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    dialog.modal-dialog[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* View Visibility */
+    .view-section { display: none; }
+    .view-section.active { display: flex; flex-direction: column; gap: 20px; }
+
+    /* Speedtest Arc Gauge (Driven at 60fps by requestAnimationFrame — no fighting CSS transitions) */
+    .st-gauge-wrap {
+      position: relative;
+      width: 264px;
+      height: 224px;
+      margin: 0 auto;
+    }
+    .st-gauge-track {
+      fill: none;
+      stroke: var(--bg-raised);
+      stroke-width: 11;
+      stroke-linecap: round;
+    }
+    .st-gauge-arc {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 11;
+      stroke-linecap: round;
+      transition: stroke 260ms var(--ease);
+    }
+    .st-gauge-tip {
+      fill: var(--text-primary);
+      stroke: var(--accent);
+      stroke-width: 3;
+      transition: stroke 260ms var(--ease), opacity 180ms var(--ease);
+    }
+    .st-progress-line {
+      height: 2px;
+      width: 0%;
+      background: var(--accent);
+      transition: background-color 260ms var(--ease);
+    }
+
+    /* Toast Notification */
+    .toast-bar {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      background: var(--bg-raised);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: var(--shadow-dialog);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+    }
+    .toast-bar.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi utama">
+      <div class="px-4 h-14 flex items-center justify-between gap-2 hairline-b shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <svg class="w-5 h-5 t-accent shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+          </svg>
+          <div class="min-w-0">
+            <div id="appTitle" class="text-[14px] font-semibold t-primary truncate leading-tight">Network Command Center</div>
+            <div id="appSubtitle" class="text-[11.5px] t-muted truncate leading-tight mt-0.5">Homelab</div>
+          </div>
+        </div>
+        <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden btn btn-sm btn-ghost px-1.5 shrink-0" aria-label="Tutup menu navigasi">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Live Network Status Summary inside Sidebar -->
+      <div class="px-3 pt-3 pb-2">
+        <button type="button" onclick="openDiagnose()" class="w-full text-left px-3 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] transition-colors">
+          <div class="flex items-center gap-2">
+            <span id="sidebarStatusDot" class="dot dot-ok"></span>
+            <span id="sidebarStatusTitle" class="text-[12.5px] font-medium t-primary truncate">Memeriksa jaringan</span>
+          </div>
+          <div id="sidebarStatusSub" class="text-[11.5px] t-muted truncate mt-1 mono">Menghubungkan...</div>
+        </button>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav class="px-3 py-2 space-y-1 flex-1 overflow-y-auto">
+        <div data-i18n="nav_monitoring" class="px-3 pt-2 pb-1.5 text-[11.5px] font-medium t-muted">Pemantauan</div>
+        <button type="button" id="nav_overview" class="nav-item active" onclick="setView('overview')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          <span data-i18n="view_overview">Ringkasan</span>
+        </button>
+        <button type="button" id="nav_speedtest" class="nav-item" onclick="setView('speedtest')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span data-i18n="view_speedtest">Speedtest</span>
+          <span id="navStLiveDot" class="hidden dot dot-ok ml-auto"></span>
+        </button>
+        <button type="button" id="nav_devices" class="nav-item" onclick="setView('devices')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <span data-i18n="view_devices">Perangkat</span>
+          <span id="navDevCount" class="nav-count">0</span>
+        </button>
+        <button type="button" id="nav_uptime" class="nav-item" onclick="setView('uptime')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span data-i18n="view_uptime">Uptime &amp; Insiden</span>
+          <span id="navIncCount" class="nav-count">0</span>
+        </button>
+        <button type="button" id="nav_analytics" class="nav-item" onclick="setView('analytics')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M4 20h16M4 4v16"/></svg>
+          <span data-i18n="view_analytics">Analitik</span>
+        </button>
+
+        <!-- Quick Links Section -->
+        <div id="quickLinksSection" class="pt-5">
+          <div data-i18n="nav_quick_links" class="px-3 pb-1.5 text-[11.5px] font-medium t-muted">Akses cepat</div>
+          <div id="quickLinksList" class="space-y-0.5"></div>
+        </div>
+      </nav>
+
+      <!-- Sidebar Footer Controls -->
+      <div class="p-3 hairline-t space-y-2 shrink-0">
+        <div class="flex items-center justify-between px-1 text-[11px] t-muted mono">
+          <span id="serverUptimeText">Up -</span>
+          <div class="flex items-center gap-2">
+            <span id="lastUpdated">--:--:--</span>
+            <button type="button" id="langToggleBtn" onclick="toggleLang()" class="px-1.5 py-0.5 rounded border border-[var(--border)] hover:border-[var(--border-strong)] text-[10.5px] t-secondary hover:text-[var(--text-primary)] bg-transparent cursor-pointer mono" title="Switch language (ID / EN)">ID</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" onclick="openSettings()" class="btn btn-sm btn-ghost w-full">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span data-i18n="btn_settings">Setelan</span>
+          </button>
+          <button type="button" onclick="toggleTheme()" class="btn btn-sm btn-ghost w-full" aria-label="Ganti tema warna">
+            <svg id="themeIconSun" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg id="themeIconMoon" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            <span id="themeLabel">Terang</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Quiet Top Bar (1 primary action + 1 secondary action) -->
+      <header class="topbar">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="toggleMobileSidebar(true)" class="lg:hidden btn btn-sm btn-ghost px-2" aria-label="Buka menu navigasi">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <h1 id="pageHeading" class="text-[16px] font-semibold t-primary truncate">Ringkasan</h1>
+          <span class="hidden sm:inline text-[12px] t-muted">•</span>
+          <span id="ispName" class="hidden sm:inline text-[12.5px] t-secondary truncate">ISP</span>
+          <span id="wanNatTag" class="hidden md:inline-flex tag tag-neutral">Memeriksa NAT</span>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openDiagnose()" class="btn btn-secondary px-2.5 sm:px-3" aria-label="Diagnosa jaringan" title="Diagnosa jaringan">
+            <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span data-i18n="btn_diagnose" class="hidden sm:inline">Diagnosa</span>
+          </button>
+          <button type="button" id="btnSpeedtest" onclick="triggerSpeedtest()" class="btn btn-primary px-2.5 sm:px-3">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span id="btnSpeedtestText">Test speed</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Fluid Content Container -->
+      <main class="content-wrap">
+        <!-- Unknown Device Alert (Only shown when unknown_online > 0) -->
+        <div id="unknownBanner" class="hidden panel px-4 py-3 flex items-center justify-between gap-3" style="border-color: rgba(229,169,60,0.35); background: var(--warn-soft);">
+          <div class="flex items-center gap-2.5 text-[13px] t-warn font-medium">
+            <span class="dot dot-warn"></span>
+            <span>Terdeteksi <strong id="unknownCountText">0</strong> perangkat asing online di jaringan</span>
+          </div>
+          <button type="button" onclick="jumpToUnknownDevices()" class="btn btn-sm btn-secondary">Periksa perangkat</button>
+        </div>
+
+        <!-- ==================== VIEW 1: RINGKASAN (OVERVIEW) ==================== -->
+        <section id="view_overview" class="view-section active">
+          <!-- 1. Unified Topology & Latency Strip (Hairline-divided columns, no nested boxes) -->
+          <div class="panel overflow-hidden">
+            <div class="px-5 py-3 hairline-b flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span id="diagDot" class="dot dot-ok"></span>
+                <span id="diagTitle" class="text-[13.5px] font-medium t-primary">Memeriksa koneksi...</span>
+                <span id="diagMsg" class="hidden md:inline text-[12.5px] t-secondary truncate"></span>
+              </div>
+              <span id="serverName" class="text-[12px] t-muted truncate"></span>
+            </div>
+
+            <div id="topologyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]">
+              <!-- Node 1: Internet -->
+              <div class="p-4 sm:p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="topoInetTitle" class="text-[12.5px] font-medium t-secondary">Internet (1.1.1.1)</span>
+                  <span id="inetBadge" class="tag tag-neutral">-</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <div class="flex items-baseline gap-1">
+                    <span id="inetMs" class="text-[28px] font-medium leading-none t-primary mono">-</span>
+                    <span class="text-[12px] t-muted">ms</span>
+                  </div>
+                  <span id="inetLoss" class="text-[12px] t-muted mono">Loss 0%</span>
+                </div>
+                <div id="topoPubIp" class="text-[11.5px] t-muted mono truncate">Exit IPv4: -</div>
+              </div>
+
+              <!-- Node 2: Optional ONT -->
+              <div id="topoOntCard" class="p-4 sm:p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="topoOntTitle" class="text-[12.5px] font-medium t-secondary">Modem ONT</span>
+                  <span id="ontBadge" class="tag tag-neutral">-</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <div class="flex items-baseline gap-1">
+                    <span id="ontMs" class="text-[28px] font-medium leading-none t-primary mono">-</span>
+                    <span class="text-[12px] t-muted">ms</span>
+                  </div>
+                  <span id="ontLoss" class="text-[12px] t-muted mono">Loss 0%</span>
+                </div>
+                <div class="flex items-center justify-between text-[11.5px] mono">
+                  <span id="topoOntIp" class="t-muted">-</span>
+                  <span id="topoRx" class="t-ok">-</span>
+                </div>
+              </div>
+
+              <!-- Node 3: Primary Router -->
+              <div class="p-4 sm:p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="topoRouterTitle" class="text-[12.5px] font-medium t-secondary">Router</span>
+                  <span id="tendaBadge" class="tag tag-neutral">-</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <div class="flex items-baseline gap-1">
+                    <span id="tendaMs" class="text-[28px] font-medium leading-none t-primary mono">-</span>
+                    <span class="text-[12px] t-muted">ms</span>
+                  </div>
+                  <span id="tendaLoss" class="text-[12px] t-muted mono">Loss 0%</span>
+                </div>
+                <div class="flex items-center justify-between text-[11.5px] mono">
+                  <span id="topoRouterIp" class="t-muted">-</span>
+                  <span id="tendaUptimeWrap" class="t-muted">Up <span id="tendaUptime">-</span></span>
+                </div>
+              </div>
+
+              <!-- Node 4: Active Clients -->
+              <button type="button" onclick="setView('devices')" class="p-4 sm:p-5 flex flex-col justify-between gap-3 text-left hover:bg-[var(--bg-hover)] transition-colors cursor-pointer">
+                <div class="flex items-center justify-between gap-2 w-full">
+                  <span data-i18n="active_clients" class="text-[12.5px] font-medium t-secondary">Klien aktif</span>
+                  <span id="topoUnknownBadge" class="text-[11.5px] t-ok font-medium">Semua dikenal</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-2 w-full">
+                  <div class="flex items-baseline gap-1.5">
+                    <span id="topoDevCount" class="text-[28px] font-medium leading-none t-primary mono">0</span>
+                    <span class="text-[12px] t-muted">online</span>
+                  </div>
+                  <span id="trustedMeta" class="text-[12px] t-muted mono">0 trusted</span>
+                </div>
+                <div class="flex items-center gap-3 text-[11.5px] t-muted mono">
+                  <span>5G <strong id="topo5g" class="t-primary font-medium">0</strong></span>
+                  <span>2.4G <strong id="topo24g" class="t-primary font-medium">0</strong></span>
+                  <span>LAN <strong id="topoLan" class="t-primary font-medium">0</strong></span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Internet SLA Uptime 24h Heartbeat -->
+          <div class="panel p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <h2 data-i18n="internet_stability" class="text-[14px] font-medium t-primary">Stabilitas internet</h2>
+                <div class="flex items-center gap-3 text-[12px] mono">
+                  <span>24h <strong id="sla24Val" class="t-ok font-medium">-</strong></span>
+                  <span class="t-muted">7d <strong id="sla7Val" class="t-primary font-medium">-</strong></span>
+                  <span class="t-muted">30d <strong id="sla30Val" class="t-primary font-medium">-</strong></span>
+                </div>
+                <span id="uptimeCounts" class="text-[12px] t-muted">Memuat sampel...</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="setView('uptime')" data-i18n="btn_view_incidents" class="btn btn-sm btn-ghost">Lihat insiden</button>
+                <button type="button" onclick="copyIspReport(this)" data-i18n="btn_copy_report" class="btn btn-sm btn-secondary">Salin laporan CS</button>
+              </div>
+            </div>
+            <div id="uptime24Bars" class="sla-bar"></div>
+            <div class="flex items-center justify-between text-[11px] t-muted mono">
+              <span id="uptimeStartLbl">24 jam lalu</span>
+              <div class="flex items-center gap-4 font-sans">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-[var(--ok)]"></span>Normal</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-[var(--warn)]"></span>Packet loss</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-[var(--crit)]"></span>RTO / Putus</span>
+              </div>
+              <span>Sekarang</span>
+            </div>
+          </div>
+
+          <!-- 3. Hardware Telemetry Row (Adaptive — hides unused cards in Universal mode) -->
+          <div id="telemetryGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Live WAN & Router -->
+            <div id="routerTelemetryCard" class="panel p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 id="routerCardTitle" class="text-[14px] font-medium t-primary">Trafik WAN langsung</h2>
+                <span class="text-[11.5px] t-muted mono">Interval 10 dtk</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-[12px] t-secondary">Download</span>
+                    <span class="text-[11px] t-muted mono"><span id="liveWanDlKb">0</span> KB/s</span>
+                  </div>
+                  <div class="flex items-baseline justify-between mt-1">
+                    <div class="flex items-baseline gap-1">
+                      <span id="liveWanDl" class="text-[26px] font-medium t-accent mono leading-none">0.00</span>
+                      <span class="text-[12px] t-muted">Mbps</span>
+                    </div>
+                    <span id="sparkDlPeak" class="text-[11px] t-muted mono">Peak 0.0</span>
+                  </div>
+                  <svg id="sparkDl" viewBox="0 0 220 44" preserveAspectRatio="none" class="w-full h-11 mt-2"></svg>
+                </div>
+
+                <div>
+                  <div class="flex items-baseline justify-between">
+                    <span class="text-[12px] t-secondary">Upload</span>
+                    <span class="text-[11px] t-muted mono"><span id="liveWanUlKb">0</span> KB/s</span>
+                  </div>
+                  <div class="flex items-baseline justify-between mt-1">
+                    <div class="flex items-baseline gap-1">
+                      <span id="liveWanUl" class="text-[26px] font-medium t-violet mono leading-none">0.00</span>
+                      <span class="text-[12px] t-muted">Mbps</span>
+                    </div>
+                    <span id="sparkUlPeak" class="text-[11px] t-muted mono">Peak 0.0</span>
+                  </div>
+                  <svg id="sparkUl" viewBox="0 0 220 44" preserveAspectRatio="none" class="w-full h-11 mt-2"></svg>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-3 hairline-t text-[12.5px]">
+                <div class="flex justify-between gap-2"><span class="t-muted">Exit IPv4</span><span id="pubIpv4" class="t-primary mono">-</span></div>
+                <div class="flex justify-between gap-2"><span class="t-muted">Wi-Fi 5 GHz</span><span id="wifi5gInfo" class="t-primary truncate">-</span></div>
+                <div class="flex justify-between gap-2"><span class="t-muted">WAN lokal</span><span id="localWanIp" class="t-secondary mono">-</span></div>
+                <div class="flex justify-between gap-2"><span class="t-muted">Wi-Fi 2.4 GHz</span><span id="wifi24gInfo" class="t-primary truncate">-</span></div>
+                <div class="flex justify-between gap-2"><span class="t-muted">IPv6</span><span id="pubIpv6" class="t-secondary mono truncate max-w-[150px]">-</span></div>
+                <div class="flex justify-between gap-2"><span class="t-muted">Klien Wi-Fi</span><span id="clientSplit" class="t-primary mono">0 / 0</span></div>
+              </div>
+            </div>
+
+            <!-- Fiber ONT Optical Telemetry -->
+            <div id="ontTelemetryCard" class="panel p-5 flex flex-col justify-between gap-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 id="ontCardTitle" class="text-[14px] font-medium t-primary">Telemetri optik ONT</h2>
+                <span id="ontTeleBadge" class="tag tag-neutral">Memuat</span>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div>
+                  <div class="text-[11.5px] t-muted">Optical Rx</div>
+                  <div id="ontRx" class="text-[18px] font-medium t-ok mono mt-1">-</div>
+                  <div class="text-[11px] t-muted mono mt-0.5">Tx <span id="ontTx">-</span></div>
+                </div>
+                <div>
+                  <div class="text-[11.5px] t-muted">Suhu optik</div>
+                  <div id="ontTemp" class="text-[18px] font-medium t-primary mono mt-1">-</div>
+                  <div class="text-[11px] t-muted mono mt-0.5"><span id="ontVolt">-</span></div>
+                </div>
+                <div>
+                  <div class="text-[11.5px] t-muted">CPU / RAM</div>
+                  <div class="mt-1.5 space-y-1.5">
+                    <div class="flex items-center gap-2 text-[11.5px] mono">
+                      <div class="meter-track flex-1"><div id="ontCpuBar" class="h-full bg-[var(--accent)]" style="width:0%"></div></div>
+                      <span id="ontCpu" class="t-primary w-8 text-right">-</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11.5px] mono">
+                      <div class="meter-track flex-1"><div id="ontRamBar" class="h-full bg-[var(--violet)]" style="width:0%"></div></div>
+                      <span id="ontRam" class="t-primary w-8 text-right">-</span>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="text-[11.5px] t-muted">GPON error</div>
+                  <div class="text-[18px] font-medium t-primary mono mt-1"><span id="ontBip">0</span> <span class="text-[11px] t-muted font-sans">BIP</span></div>
+                  <div class="text-[11px] t-muted mono mt-0.5">Drop <span id="ontDrop">0</span> · <span id="ontBias">-</span></div>
+                </div>
+              </div>
+
+              <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between text-[12px]">
+                  <span class="t-secondary">Kesehatan redaman fiber</span>
+                  <span id="opticHealthBadge" class="text-[12px] font-medium t-ok">Optimal</span>
+                </div>
+                <div class="optic-track"><div id="opticMarker" class="optic-thumb" style="left: 50%"></div></div>
+                <div class="flex justify-between text-[10.5px] t-muted mono">
+                  <span>-30 dBm</span><span>Ideal -25 s/d -14 dBm</span><span>-8 dBm</span>
+                </div>
+              </div>
+
+              <div id="ontLanPorts" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 hairline-t text-[11.5px] mono"></div>
+            </div>
+          </div>
+
+          <!-- 4. Speed Metrics & Monthly Quota Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div id="speedKpiPanel" class="lg:col-span-7 panel grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]">
+              <div class="p-4 flex flex-col justify-between gap-2">
+                <span data-i18n="last_download" class="text-[12px] t-muted">Download terakhir</span>
+                <div class="flex items-baseline gap-1">
+                  <span id="dlSpeed" class="text-[24px] font-medium t-primary mono leading-none">-</span>
+                  <span class="text-[11.5px] t-muted">Mbps</span>
+                </div>
+                <div id="dlTrend" class="text-[11.5px] t-muted truncate">Menunggu data</div>
+              </div>
+              <div class="p-4 flex flex-col justify-between gap-2">
+                <span data-i18n="last_upload" class="text-[12px] t-muted">Upload terakhir</span>
+                <div class="flex items-baseline gap-1">
+                  <span id="ulSpeed" class="text-[24px] font-medium t-primary mono leading-none">-</span>
+                  <span class="text-[11.5px] t-muted">Mbps</span>
+                </div>
+                <div id="speedPing" class="text-[11.5px] t-muted mono truncate">- ms</div>
+              </div>
+              <div class="p-4 flex flex-col justify-between gap-2">
+                <span data-i18n="avg_24h" class="text-[12px] t-muted">Rata-rata 24J</span>
+                <div class="flex items-baseline gap-1">
+                  <span id="avg24Dl" class="text-[24px] font-medium t-primary mono leading-none">-</span>
+                  <span class="text-[11.5px] t-muted">Mbps</span>
+                </div>
+                <div id="avg24Ul" class="text-[11.5px] t-muted mono truncate">UL -</div>
+              </div>
+              <div class="p-4 flex flex-col justify-between gap-2">
+                <span data-i18n="avg_7d" class="text-[12px] t-muted">Rata-rata 7H</span>
+                <div class="flex items-baseline gap-1">
+                  <span id="avg7dDl" class="text-[24px] font-medium t-primary mono leading-none">-</span>
+                  <span class="text-[11.5px] t-muted">Mbps</span>
+                </div>
+                <div id="avg7dUl" class="text-[11.5px] t-muted mono truncate">UL -</div>
+              </div>
+            </div>
+
+            <div id="monthlyUsageCard" class="lg:col-span-5 panel p-4 flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between text-[12.5px]">
+                <span class="font-medium t-primary"><span data-i18n="monthly_quota">Kuota bulanan</span> <span id="usageMonth" class="t-muted mono font-normal">-</span></span>
+                <span class="text-[11.5px] t-muted mono">Reboot ONT <strong id="usageReboots" class="t-primary font-medium">0</strong></span>
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <div class="text-[11px] t-muted">Download</div>
+                  <div id="usageDl" class="text-[15px] font-medium t-accent mono mt-0.5">0.00 GB</div>
+                </div>
+                <div>
+                  <div class="text-[11px] t-muted">Upload</div>
+                  <div id="usageUl" class="text-[15px] font-medium t-violet mono mt-0.5">0.00 GB</div>
+                </div>
+                <div>
+                  <div class="text-[11px] t-muted">Total</div>
+                  <div id="usageTotal" class="text-[15px] font-medium t-primary mono mt-0.5">0.00 GB</div>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="meter-track flex">
+                  <div id="usageBarDl" class="h-full bg-[var(--accent)]" style="width: 50%"></div>
+                  <div id="usageBarUl" class="h-full bg-[var(--violet)]" style="width: 50%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] t-muted mono">
+                  <span id="usageRatio">DL 0% / UL 0%</span>
+                  <span>Reset tanggal 1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 1B: SPEEDTEST (HYBRID CLOUDFLARE + ARC GAUGE) ==================== -->
+        <section id="view_speedtest" class="view-section">
+          <!-- Main Speedtest Instrument Panel -->
+          <div class="panel overflow-hidden">
+            <div class="h-[2px] w-full bg-transparent overflow-hidden">
+              <div id="stTopProgress" class="st-progress-line"></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[var(--border)]">
+              <!-- Left: Live Logarithmic Arc Gauge & Runner Control -->
+              <div class="lg:col-span-5 p-6 flex flex-col items-center justify-between gap-4">
+                <div class="w-full space-y-2.5">
+                  <div class="seg-group w-full grid grid-cols-3" role="tablist" aria-label="Pilih mode speedtest">
+                    <button type="button" id="stMode_cloudflare" onclick="setSpeedtestEngine('cloudflare')" class="seg-btn active h-7">Cloudflare</button>
+                    <button type="button" id="stMode_ookla" onclick="setSpeedtestEngine('ookla')" class="seg-btn h-7">Ookla</button>
+                    <button type="button" id="stMode_local" onclick="setSpeedtestEngine('local')" class="seg-btn h-7">Lokal LAN</button>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-[12px]">
+                    <span id="stPhaseLabel" class="font-medium t-secondary truncate">Siap mengukur</span>
+                    <span id="stProgressPct" class="mono t-muted shrink-0">Siap</span>
+                  </div>
+                  <div id="stNoticeBanner" class="hidden px-3 py-2 rounded-lg text-[11.5px] leading-snug border"></div>
+                </div>
+
+                <div class="st-gauge-wrap">
+                  <svg id="stGaugeSvg" viewBox="0 0 240 212" class="w-full h-full overflow-visible" aria-hidden="true">
+                    <!-- 240-deg arc centered at (120, 122), r=92, arcLen=385.37 -->
+                    <g id="stGaugeTicks"></g>
+                    <path class="st-gauge-track" d="M 40.33 168 A 92 92 0 1 1 199.67 168" />
+                    <path id="stGaugeArc" class="st-gauge-arc" d="M 40.33 168 A 92 92 0 1 1 199.67 168"
+                      stroke-dasharray="385.37" stroke-dashoffset="385.37" />
+                    <circle id="stGaugeTip" class="st-gauge-tip" cx="40.33" cy="168" r="5" style="opacity: 0" />
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center pt-5 pointer-events-none">
+                    <span id="stGaugeMode" class="text-[11.5px] t-muted">Download</span>
+                    <span id="stGaugeValue" class="text-[42px] font-medium t-primary mono leading-none mt-1">0.0</span>
+                    <span class="text-[12px] t-muted mt-1">Mbps</span>
+                  </div>
+                </div>
+
+                <div class="w-full space-y-2.5">
+                  <button type="button" id="stRunBtn" onclick="startLiveSpeedtest()" class="btn btn-primary w-full h-10 text-[13.5px]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    <span id="stRunBtnText">Mulai tes kecepatan</span>
+                  </button>
+                  <button type="button" id="stServerPickerBtn" onclick="openServerPicker()" class="hidden btn btn-ghost w-full h-9 text-[12px] justify-between px-3">
+                    <span class="t-muted">Server Ookla</span>
+                    <span id="stSelectedServer" class="t-primary truncate max-w-[200px]">Otomatis (Terdekat)</span>
+                  </button>
+                  <div id="stEngineMeta" class="flex items-center justify-between px-3 h-9 rounded-lg bg-[var(--bg-page)] border border-[var(--border)] text-[12px]">
+                    <span class="t-muted">Target</span>
+                    <span id="stEngineMetaVal" class="t-secondary truncate max-w-[220px]">Cloudflare Edge (Bebas limit)</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Cloudflare-Style Live Metrics, Real-Time Curve & Loaded Latency -->
+              <div class="lg:col-span-7 flex flex-col justify-between">
+                <!-- 4 Primary Result Cells -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)] hairline-b">
+                  <div class="p-4">
+                    <div class="text-[12px] t-muted">Download</div>
+                    <div class="flex items-baseline gap-1 mt-1.5">
+                      <span id="stDlVal" class="text-[24px] font-medium t-accent mono leading-none">-</span>
+                      <span class="text-[11.5px] t-muted">Mbps</span>
+                    </div>
+                    <div id="stDlBytes" class="text-[11px] t-muted mono mt-1.5">-</div>
+                  </div>
+                  <div class="p-4">
+                    <div class="text-[12px] t-muted">Upload</div>
+                    <div class="flex items-baseline gap-1 mt-1.5">
+                      <span id="stUlVal" class="text-[24px] font-medium t-violet mono leading-none">-</span>
+                      <span class="text-[11.5px] t-muted">Mbps</span>
+                    </div>
+                    <div id="stUlBytes" class="text-[11px] t-muted mono mt-1.5">-</div>
+                  </div>
+                  <div class="p-4">
+                    <div class="text-[12px] t-muted">Ping idle</div>
+                    <div class="flex items-baseline gap-1 mt-1.5">
+                      <span id="stPingVal" class="text-[24px] font-medium t-primary mono leading-none">-</span>
+                      <span class="text-[11.5px] t-muted">ms</span>
+                    </div>
+                    <div id="stJitterVal" class="text-[11px] t-muted mono mt-1.5">Jitter - ms</div>
+                  </div>
+                  <div class="p-4">
+                    <div class="text-[12px] t-muted">Packet loss</div>
+                    <div class="flex items-baseline gap-1 mt-1.5">
+                      <span id="stLossVal" class="text-[24px] font-medium t-primary mono leading-none">-</span>
+                      <span class="text-[11.5px] t-muted">%</span>
+                    </div>
+                    <div id="stBloatBadge" class="text-[11px] t-muted mono mt-1.5 whitespace-nowrap">Bloat -</div>
+                  </div>
+                </div>
+
+                <!-- Live Streaming Speed Curve (Download & Upload side-by-side) -->
+                <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5 hairline-b">
+                  <div>
+                    <div class="flex items-center justify-between text-[12px] mb-2">
+                      <span class="t-secondary">Kurva download langsung</span>
+                      <span id="stDlPeakLive" class="mono text-[11px] t-muted">-</span>
+                    </div>
+                    <svg id="stDlCurve" viewBox="0 0 260 68" preserveAspectRatio="none" class="w-full h-[68px]"></svg>
+                  </div>
+                  <div>
+                    <div class="flex items-center justify-between text-[12px] mb-2">
+                      <span class="t-secondary">Kurva upload langsung</span>
+                      <span id="stUlPeakLive" class="mono text-[11px] t-muted">-</span>
+                    </div>
+                    <svg id="stUlCurve" viewBox="0 0 260 68" preserveAspectRatio="none" class="w-full h-[68px]"></svg>
+                  </div>
+                </div>
+
+                <!-- Idle vs Loaded Latency Breakdown (Cloudflare signature) -->
+                <div class="p-5 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12.5px]">
+                    <span class="font-medium t-primary">Latensi idle vs saat beban (bufferbloat)</span>
+                    <span id="stMetaInfo" class="text-[11.5px] t-muted mono">-</span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[12px]">
+                    <div class="space-y-1.5">
+                      <div class="flex justify-between mono"><span class="t-muted font-sans">Idle</span><span id="stLatIdle" class="t-primary">- ms</span></div>
+                      <div class="meter-track"><div id="stLatIdleBar" class="h-full bg-[var(--ok)]" style="width:0%"></div></div>
+                    </div>
+                    <div class="space-y-1.5">
+                      <div class="flex justify-between mono"><span class="t-muted font-sans">Saat download</span><span id="stLatDl" class="t-accent">- ms</span></div>
+                      <div class="meter-track"><div id="stLatDlBar" class="h-full bg-[var(--accent)]" style="width:0%"></div></div>
+                    </div>
+                    <div class="space-y-1.5">
+                      <div class="flex justify-between mono"><span class="t-muted font-sans">Saat upload</span><span id="stLatUl" class="t-violet">- ms</span></div>
+                      <div class="meter-track"><div id="stLatUlBar" class="h-full bg-[var(--violet)]" style="width:0%"></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Network Quality Score Strip (Cloudflare Speed Test style) -->
+          <div class="panel overflow-hidden">
+            <div class="px-5 py-3 hairline-b flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[13.5px] font-medium t-primary">Kualitas jaringan</span>
+              <a id="stResultLink" href="#" target="_blank" rel="noopener" class="hidden text-[12px] t-accent hover:underline mono">Lihat hasil resmi Ookla ↗</a>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]">
+              <div class="p-4 sm:px-5 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-[12.5px] font-medium t-primary">Video streaming</div>
+                  <div id="qStreamNote" class="text-[12px] t-muted mt-0.5">Menunggu hasil tes</div>
+                </div>
+                <span id="qStreamGrade" class="tag tag-neutral">-</span>
+              </div>
+              <div class="p-4 sm:px-5 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-[12.5px] font-medium t-primary">Online gaming</div>
+                  <div id="qGameNote" class="text-[12px] t-muted mt-0.5">Menunggu hasil tes</div>
+                </div>
+                <span id="qGameGrade" class="tag tag-neutral">-</span>
+              </div>
+              <div class="p-4 sm:px-5 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-[12.5px] font-medium t-primary">Video chatting</div>
+                  <div id="qCallNote" class="text-[12px] t-muted mt-0.5">Menunggu hasil tes</div>
+                </div>
+                <span id="qCallGrade" class="tag tag-neutral">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Speedtests Table -->
+          <div class="panel overflow-hidden">
+            <div class="px-5 py-3.5 hairline-b flex items-center justify-between gap-2">
+              <h2 class="text-[14px] font-medium t-primary">Riwayat pengukuran terakhir</h2>
+              <a href="/api/export/speedtests.csv" class="btn btn-sm btn-ghost">Ekspor CSV</a>
+            </div>
+            <div class="table-region" tabindex="0" role="region" aria-label="Riwayat speedtest terakhir">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Download</th>
+                    <th>Upload</th>
+                    <th>Ping / Jitter</th>
+                    <th>Loaded DL / UL</th>
+                    <th>Server</th>
+                    <th>Hasil</th>
+                  </tr>
+                </thead>
+                <tbody id="stHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: PERANGKAT (DEVICES) ==================== -->
+        <section id="view_devices" class="view-section">
+          <div class="panel overflow-hidden">
+            <div class="p-4 sm:px-5 hairline-b flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="relative w-60 max-w-full">
+                  <svg class="w-3.5 h-3.5 t-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                  <input id="devSearch" oninput="renderDevices()" type="search" placeholder="Cari nama, IP, atau MAC" class="field pl-8 h-[32px] text-[12.5px]" />
+                </div>
+
+                <div class="seg-group" role="tablist" aria-label="Filter koneksi perangkat">
+                  <button type="button" onclick="setDevFilter('ALL')" id="df_ALL" class="seg-btn active">Semua</button>
+                  <button type="button" onclick="setDevFilter('5G')" id="df_5G" class="seg-btn">5G</button>
+                  <button type="button" onclick="setDevFilter('2.4G')" id="df_24G" class="seg-btn">2.4G</button>
+                  <button type="button" onclick="setDevFilter('LAN')" id="df_LAN" class="seg-btn">LAN</button>
+                  <button type="button" onclick="setDevFilter('UNKNOWN')" id="df_UNKNOWN" class="seg-btn">Asing</button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-4">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-[12.5px] t-secondary select-none">
+                  <input id="devOnlineOnly" type="checkbox" switch checked onchange="renderDevices()" class="ui-switch" />
+                  <span>Online saja</span>
+                </label>
+                <button type="button" onclick="scanDevices()" id="btnScan" class="btn btn-sm btn-secondary">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                  <span id="btnScanText">Scan LAN</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Desktop Table -->
+            <div class="hidden md:block table-region" tabindex="0" role="region" aria-label="Daftar perangkat jaringan">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Perangkat</th>
+                    <th>Kepercayaan</th>
+                    <th>Koneksi</th>
+                    <th>Sinyal &amp; link</th>
+                    <th>Trafik live</th>
+                    <th>IP &amp; MAC</th>
+                  </tr>
+                </thead>
+                <tbody id="devicesBody"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Compact Card List (zero horizontal scroll on phones) -->
+            <div id="devicesMobileList" class="md:hidden divide-y divide-[var(--border)]"></div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: UPTIME & INSIDEN ==================== -->
+        <section id="view_uptime" class="view-section">
+          <!-- Custom Service / Host Monitors -->
+          <div class="panel overflow-hidden">
+            <div class="px-5 py-3.5 hairline-b flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-baseline gap-2.5">
+                <h2 data-i18n="service_monitors" class="text-[14px] font-medium t-primary">Monitor layanan &amp; host</h2>
+                <span id="monitorCountLabel" class="text-[12px] t-muted mono">0 target</span>
+              </div>
+              <button type="button" onclick="openAddMonitor()" data-i18n="btn_add_target" class="btn btn-sm btn-primary">+ Tambah target</button>
+            </div>
+            <div id="monitorsGrid" class="p-4">
+              <div class="text-[13px] t-muted py-4 text-center">Belum ada target kustom. Klik "Tambah target" untuk memantau Proxmox, web, DNS, atau server game.</div>
+            </div>
+          </div>
+
+          <!-- Grouped 24h Incidents & Raw Alert Log side-by-side (matched bounded scroll height) -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            <div class="panel overflow-hidden flex flex-col">
+              <div class="px-5 py-3.5 hairline-b flex items-center justify-between gap-2">
+                <div class="flex items-baseline gap-2.5">
+                  <h2 data-i18n="incidents_24h" class="text-[14px] font-medium t-primary">Insiden 24 jam</h2>
+                  <span id="incTotalLbl" class="text-[12px] t-muted mono">0 kejadian</span>
+                </div>
+                <a href="/api/export/incidents.csv" data-i18n="btn_export_csv" class="btn btn-sm btn-ghost">Ekspor CSV</a>
+              </div>
+              <div id="incidentsList" class="divide-y divide-[var(--border)] max-h-[480px] overflow-y-auto">
+                <div class="p-5 text-[13px] t-muted">Memuat insiden...</div>
+              </div>
+            </div>
+
+            <div class="panel overflow-hidden flex flex-col">
+              <div class="px-5 py-3.5 hairline-b flex items-center justify-between gap-2">
+                <h2 data-i18n="alert_log" class="text-[14px] font-medium t-primary">Log peringatan</h2>
+                <div class="seg-group">
+                  <button type="button" onclick="setAlertFilter('ALL')" id="af_ALL" data-i18n="filter_all" class="seg-btn active">Semua</button>
+                  <button type="button" onclick="setAlertFilter('ISSUES')" id="af_ISSUES" data-i18n="filter_issues" class="seg-btn">Gangguan</button>
+                </div>
+              </div>
+              <div id="alertsList" class="divide-y divide-[var(--border)] max-h-[480px] overflow-y-auto">
+                <div class="p-5 text-[13px] t-muted">Memuat log...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: ANALITIK ==================== -->
+        <section id="view_analytics" class="view-section">
+          <!-- Primary Hero Chart: Speed History -->
+          <div class="panel p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-[14px] font-medium t-primary">Kecepatan download &amp; upload</h2>
+                <div id="speedChartSub" class="text-[12px] t-muted mt-0.5 mono">Riwayat pengukuran Ookla Speedtest</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="seg-group">
+                  <button type="button" onclick="setChartHours(24)" id="btn24h" class="seg-btn active">24J</button>
+                  <button type="button" onclick="setChartHours(168)" id="btn7d" class="seg-btn">7H</button>
+                  <button type="button" onclick="setChartHours(720)" id="btn30d" class="seg-btn">30H</button>
+                </div>
+                <a href="/api/export/speedtests.csv" class="btn btn-sm btn-ghost">Ekspor CSV</a>
+              </div>
+            </div>
+            <div class="h-80"><canvas id="speedChart"></canvas></div>
+          </div>
+
+          <!-- Secondary Chart: Ping Multi-Layer -->
+          <div class="panel p-5">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <h2 class="text-[14px] font-medium t-primary">Latensi ping multi-lapis</h2>
+              <span class="text-[12px] t-muted mono">120 sampel terakhir</span>
+            </div>
+            <div class="h-64"><canvas id="pingChart"></canvas></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== NATIVE <dialog> MODALS ==================== -->
+
+  <!-- Server Picker Dialog (Replaces native white <select> for Ookla server selection) -->
+  <dialog id="serverPickerDialog" class="modal-dialog" closedby="any" aria-labelledby="srvPickerTitle">
+    <div class="px-5 py-4 hairline-b flex items-center justify-between">
+      <h1 id="srvPickerTitle" class="text-[15px] font-semibold t-primary">Pilih server speedtest</h1>
+      <button type="button" onclick="document.getElementById('serverPickerDialog').close()" class="btn btn-sm btn-ghost">Tutup</button>
+    </div>
+    <div class="p-4 space-y-2 overflow-y-auto">
+      <button type="button" onclick="selectSpeedtestServer(null, 'Otomatis (Terdekat)')" class="w-full text-left px-3.5 py-2.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[13px] font-medium t-primary">Otomatis (Server terdekat)</div>
+          <div class="text-[11.5px] t-muted">Dipilih otomatis oleh Ookla berdasarkan latensi terendah</div>
+        </div>
+        <span class="tag tag-accent">Default</span>
+      </button>
+      <div id="serverPickerList" class="divide-y divide-[var(--border)] border border-[var(--border)] rounded-lg overflow-hidden">
+        <div class="p-4 text-[12.5px] t-muted">Memuat daftar server Ookla terdekat...</div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add / Edit Monitor Dialog (Segmented Control instead of ugly native <select>) -->
+  <dialog id="addMonitorDialog" class="modal-dialog modal-sm" closedby="any" aria-labelledby="addMonTitle">
+    <div class="px-5 py-4 hairline-b flex items-center justify-between">
+      <h1 id="addMonTitle" class="text-[15px] font-semibold t-primary">Tambah target monitor</h1>
+      <button type="button" onclick="document.getElementById('addMonitorDialog').close()" class="btn btn-sm btn-ghost">Tutup</button>
+    </div>
+    <form onsubmit="submitAddMonitor(event)" class="p-5 space-y-4">
+      <input type="hidden" id="mon_edit_id" value="" />
+      <div>
+        <label for="mon_name" class="block text-[12.5px] t-secondary mb-1.5">Nama layanan atau host</label>
+        <input id="mon_name" type="text" required placeholder="Proxmox VE, Website, AdGuard" class="field" autofocus />
+      </div>
+      <div>
+        <span data-i18n="mon_type_lbl" class="block text-[12.5px] t-secondary mb-1.5">Tipe pengecekan</span>
+        <div class="seg-group w-full grid grid-cols-3" role="radiogroup" aria-label="Tipe pengecekan">
+          <button type="button" id="mtype_http" onclick="setMonitorType('http')" class="seg-btn active h-8">HTTP / S</button>
+          <button type="button" id="mtype_ping" onclick="setMonitorType('ping')" class="seg-btn h-8">ICMP Ping</button>
+          <button type="button" id="mtype_tcp" onclick="setMonitorType('tcp')" class="seg-btn h-8">TCP Port</button>
+        </div>
+        <input type="hidden" id="mon_type" value="http" />
+      </div>
+      <div>
+        <label for="mon_target" id="mon_target_lbl" class="block text-[12.5px] t-secondary mb-1.5">Target URL, IP, atau host:port</label>
+        <input id="mon_target" type="text" required placeholder="https://example.com" class="field mono text-[12.5px]" />
+      </div>
+      <div class="flex justify-end gap-2 pt-3 hairline-t">
+        <button type="button" onclick="document.getElementById('addMonitorDialog').close()" class="btn btn-ghost">Batal</button>
+        <button type="submit" id="monSubmitBtn" class="btn btn-primary">Simpan &amp; cek</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diagnose Dialog -->
+  <dialog id="diagnoseDialog" class="modal-dialog" closedby="any" aria-labelledby="diagModalTitle">
+    <div class="px-5 py-4 hairline-b flex items-center justify-between">
+      <h1 id="diagModalTitle" class="text-[15px] font-semibold t-primary">Diagnosa jaringan</h1>
+      <button type="button" onclick="document.getElementById('diagnoseDialog').close()" class="btn btn-sm btn-ghost">Tutup</button>
+    </div>
+    <div class="p-5 space-y-4 overflow-y-auto">
+      <div id="diagSummaryBox" class="p-3.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border)] text-[13px] t-secondary">
+        Memeriksa kesehatan jaringan...
+      </div>
+      <div id="diagChecksList" class="divide-y divide-[var(--border)] border border-[var(--border)] rounded-lg overflow-hidden"></div>
+
+      <div class="pt-2 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[12px] font-medium t-muted">Tindakan cepat</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="runDiagnose()" class="btn btn-sm btn-secondary">Ulangi diagnosa</button>
+            <button type="button" onclick="actionRefresh()" class="btn btn-sm btn-secondary">Segarkan data</button>
+          </div>
+        </div>
+        <div id="rebootActionRow" class="pt-3 hairline-t flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[12px] font-medium t-muted">Restart perangkat</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btnRebootRouter" onclick="actionRebootRouter()" class="btn btn-sm btn-danger-ghost">Restart router</button>
+            <button type="button" id="btnRebootOnt" onclick="actionRebootOnt()" class="btn btn-sm btn-danger-ghost">Restart ONT</button>
+          </div>
+        </div>
+        <div id="actionFeedback" class="hidden text-[12px] t-secondary px-3 py-2 rounded-lg bg-[var(--bg-page)] border border-[var(--border)]"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Settings Dialog (Custom Toggle Switches + ISP Plan Targets + Dimmed Disabled Inputs) -->
+  <dialog id="settingsDialog" class="modal-dialog" closedby="any" aria-labelledby="setModalTitle">
+    <div class="px-5 py-4 hairline-b flex items-center justify-between">
+      <h1 id="setModalTitle" class="text-[15px] font-semibold t-primary">Setelan monitoring &amp; notifikasi</h1>
+      <button type="button" onclick="document.getElementById('settingsDialog').close()" class="btn btn-sm btn-ghost">Tutup</button>
+    </div>
+    <div class="p-5 space-y-5 overflow-y-auto">
+      <div class="grid grid-cols-2 gap-3.5">
+        <div>
+          <label for="set_speedtest_interval" class="block text-[12px] t-secondary mb-1.5">Interval speedtest (menit)</label>
+          <input id="set_speedtest_interval" type="number" min="10" class="field mono" />
+        </div>
+        <div>
+          <label for="set_ping_interval" class="block text-[12px] t-secondary mb-1.5">Interval ping (detik)</label>
+          <input id="set_ping_interval" type="number" min="5" class="field mono" />
+        </div>
+        <div>
+          <label for="set_ping_alert" class="block text-[12px] t-secondary mb-1.5">Batas alert ping (ms)</label>
+          <input id="set_ping_alert" type="number" min="10" class="field mono" />
+        </div>
+        <div>
+          <label for="set_speed_drop" class="block text-[12px] t-secondary mb-1.5">Batas turun speed (%)</label>
+          <input id="set_speed_drop" type="number" min="10" max="90" class="field mono" />
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-4 hairline-t">
+        <div data-i18n="sched_engine_lbl" class="text-[12px] font-medium t-muted">Engine speedtest terjadwal (otomatis)</div>
+        <div class="seg-group w-full grid grid-cols-2" role="radiogroup" aria-label="Engine speedtest terjadwal">
+          <button type="button" id="schedEng_ookla_fallback" onclick="setScheduledEngine('ookla_fallback')" class="seg-btn active h-8">Ookla (Auto-fallback)</button>
+          <button type="button" id="schedEng_cloudflare" onclick="setScheduledEngine('cloudflare')" class="seg-btn h-8">Cloudflare Edge</button>
+        </div>
+        <input type="hidden" id="set_sched_engine" value="ookla_fallback" />
+      </div>
+
+      <div class="space-y-2.5 pt-4 hairline-t">
+        <div data-i18n="isp_plan_lbl" class="text-[12px] font-medium t-muted">Target paket ISP (opsional, untuk hitung % pencapaian)</div>
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label for="set_plan_dl" class="block text-[12px] t-secondary mb-1.5">Paket download (Mbps)</label>
+            <input id="set_plan_dl" type="number" min="0" placeholder="mis. 300" class="field mono" />
+          </div>
+          <div>
+            <label for="set_plan_ul" class="block text-[12px] t-secondary mb-1.5">Paket upload (Mbps)</label>
+            <input id="set_plan_ul" type="number" min="0" placeholder="mis. 300" class="field mono" />
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-4 hairline-t">
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <span class="text-[13px] t-primary">Notifikasi saat perangkat asing masuk jaringan</span>
+          <input id="set_new_dev" type="checkbox" switch class="ui-switch" />
+        </label>
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <span class="text-[13px] t-primary">Notifikasi saat target monitor layanan down</span>
+          <input id="set_svc_down" type="checkbox" switch class="ui-switch" />
+        </label>
+      </div>
+
+      <div class="space-y-3 pt-4 hairline-t">
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <span class="text-[13px] font-medium t-primary">Discord webhook</span>
+          <input id="set_discord_on" type="checkbox" switch onchange="syncSettingsToggleStates()" class="ui-switch" />
+        </label>
+        <div id="set_discord_fields">
+          <input id="set_discord_url" type="url" placeholder="https://discord.com/api/webhooks/..." class="field mono text-[12px]" aria-label="URL Discord Webhook" />
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-4 hairline-t">
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <span class="text-[13px] font-medium t-primary">Telegram bot</span>
+          <input id="set_tg_on" type="checkbox" switch onchange="syncSettingsToggleStates()" class="ui-switch" />
+        </label>
+        <div id="set_tg_fields" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="set_tg_token" type="text" placeholder="Bot token (@BotFather)" class="field mono text-[12px]" aria-label="Telegram Bot Token" />
+          <input id="set_tg_chat" type="text" placeholder="Chat ID" class="field mono text-[12px]" aria-label="Telegram Chat ID" />
+        </div>
+      </div>
+    </div>
+    <div class="px-5 py-3.5 hairline-t flex items-center justify-between gap-2 shrink-0">
+      <button type="button" onclick="testNotification()" class="btn btn-secondary">Tes kirim notif</button>
+      <div class="flex gap-2">
+        <button type="button" onclick="document.getElementById('settingsDialog').close()" class="btn btn-ghost">Batal</button>
+        <button type="button" onclick="saveSettings()" class="btn btn-primary">Simpan</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
+
+  <script>
+    // Progressive light-dismiss fallback for <dialog closedby="any">
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (e, dlg) => {
+        const r = dlg.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+        let downOut = false;
+        dlg.addEventListener("pointerdown", (e) => { downOut = outside(e, dlg); });
+        dlg.addEventListener("pointerup", (e) => { if (downOut && outside(e, dlg)) dlg.close(); });
+      }
+    }
+
+    const I18N = {
+      id: {
+        nav_monitoring: "Pemantauan",
+        nav_quick_links: "Akses cepat",
+        view_overview: "Ringkasan",
+        view_speedtest: "Speedtest",
+        view_devices: "Perangkat",
+        view_uptime: "Uptime & Insiden",
+        view_analytics: "Analitik",
+        btn_settings: "Setelan",
+        btn_diagnose: "Diagnosa",
+        btn_test_speed: "Test speed",
+        theme_light: "Terang",
+        theme_dark: "Gelap",
+        active_clients: "Klien aktif",
+        internet_stability: "Stabilitas internet",
+        btn_view_incidents: "Lihat insiden",
+        btn_copy_report: "Salin laporan CS",
+        last_download: "Download terakhir",
+        last_upload: "Upload terakhir",
+        avg_24h: "Rata-rata 24J",
+        avg_7d: "Rata-rata 7H",
+        monthly_quota: "Kuota bulanan",
+        service_monitors: "Monitor layanan & host",
+        btn_add_target: "+ Tambah target",
+        incidents_24h: "Insiden 24 jam",
+        alert_log: "Log peringatan",
+        btn_export_csv: "Ekspor CSV",
+        filter_all: "Semua",
+        filter_issues: "Gangguan",
+        mon_type_lbl: "Tipe pengecekan",
+        sched_engine_lbl: "Engine speedtest terjadwal (otomatis)",
+        isp_plan_lbl: "Target paket ISP (opsional, untuk hitung % pencapaian)",
+        search_devices: "Cari nama, IP, atau MAC",
+        wol_title: "Kirim Wake-on-LAN",
+        wol_sent: "Magic packet WoL dikirim ke",
+        wol_failed: "Gagal mengirim WoL"
+      },
+      en: {
+        nav_monitoring: "Monitoring",
+        nav_quick_links: "Quick links",
+        view_overview: "Overview",
+        view_speedtest: "Speedtest",
+        view_devices: "Devices",
+        view_uptime: "Uptime & Incidents",
+        view_analytics: "Analytics",
+        btn_settings: "Settings",
+        btn_diagnose: "Diagnose",
+        btn_test_speed: "Test speed",
+        theme_light: "Light",
+        theme_dark: "Dark",
+        active_clients: "Active clients",
+        internet_stability: "Internet stability",
+        btn_view_incidents: "View incidents",
+        btn_copy_report: "Copy ISP report",
+        last_download: "Latest download",
+        last_upload: "Latest upload",
+        avg_24h: "24h average",
+        avg_7d: "7d average",
+        monthly_quota: "Monthly usage",
+        service_monitors: "Service & host monitors",
+        btn_add_target: "+ Add target",
+        incidents_24h: "24h incidents",
+        alert_log: "Alert log",
+        btn_export_csv: "Export CSV",
+        filter_all: "All",
+        filter_issues: "Issues",
+        mon_type_lbl: "Check type",
+        sched_engine_lbl: "Scheduled speedtest engine",
+        isp_plan_lbl: "ISP plan target (optional, shows % achieved)",
+        search_devices: "Search name, IP, or MAC",
+        wol_title: "Send Wake-on-LAN",
+        wol_sent: "WoL magic packet sent to",
+        wol_failed: "Failed to send WoL"
+      }
+    };
+
+    let currentLang = (function () {
+      try {
+        const s = localStorage.getItem("ncc_lang");
+        if (s === "en" || s === "id") return s;
+      } catch (_) {}
+      return "id";
+    })();
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.id[key] || key;
+    }
+
+    function applyLang() {
+      document.documentElement.lang = currentLang;
+      const btn = document.getElementById("langToggleBtn");
+      if (btn) btn.textContent = currentLang.toUpperCase();
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (k) el.textContent = t(k);
+      });
+      const devSearch = document.getElementById("devSearch");
+      if (devSearch) devSearch.placeholder = t("search_devices");
+      const h = document.getElementById("pageHeading");
+      if (h) h.textContent = t("view_" + currentView);
+      applyThemeUI();
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === "id" ? "en" : "id";
+      try { localStorage.setItem("ncc_lang", currentLang); } catch (_) {}
+      applyLang();
+      renderDevices();
+      showToast(currentLang === "en" ? "Language switched to English" : "Bahasa diubah ke Indonesia");
+    }
+
+    const VIEW_TITLES = {
+      overview: "Ringkasan",
+      speedtest: "Speedtest",
+      devices: "Perangkat",
+      uptime: "Uptime & Insiden",
+      analytics: "Analitik"
+    };
+
+    let currentView = "overview";
+    let appCfg = {
+      app_title: "Network Command Center",
+      app_subtitle: "Homelab",
+      isp_name: "ISP",
+      router_name: "Primary Router",
+      router_ip: "192.168.1.1",
+      ont_name: "Modem ONT",
+      ont_ip: "",
+      internet_ip: "1.1.1.1",
+      has_router_driver: false,
+      has_ont_driver: false,
+      has_ont_layer: false,
+      enable_lan_scan: true,
+      quick_links: []
+    };
+
+    let chartHours = 24;
+    let speedChart = null, pingChart = null, lastChartPayload = null;
+    let allDevices = [], devFilter = "ALL";
+    let allAlerts = [], allIncidents = [], alertFilter = "ALL";
+    let allMonitors = [];
+    let currentIspPlan = { dl_mbps: null, ul_mbps: null };
+    let toastTimer = null;
+    let selectedServerId = null, selectedServerLabel = "Otomatis (Terdekat)";
+    let speedtestEngine = "cloudflare"; // cloudflare | ookla | local
+    let localTestRunning = false;
+    let stPollTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toastBar");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function toggleMobileSidebar(open) {
+      document.getElementById("sidebar").classList.toggle("open", open);
+      document.getElementById("sidebarBackdrop").classList.toggle("open", open);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.getElementById("sidebar").classList.contains("open")) {
+        toggleMobileSidebar(false);
+      }
+    });
+
+    function setView(view, skipHash) {
+      if (!VIEW_TITLES[view]) view = "overview";
+      currentView = view;
+      Object.keys(VIEW_TITLES).forEach(k => {
+        document.getElementById("view_" + k).classList.toggle("active", k === view);
+        document.getElementById("nav_" + k).classList.toggle("active", k === view);
+      });
+      document.getElementById("pageHeading").textContent = t("view_" + view);
+      toggleMobileSidebar(false);
+      if (!skipHash && location.hash !== "#" + view) {
+        history.replaceState(null, "", "#" + view);
+      }
+      if (view === "analytics") {
+        if (lastChartPayload) renderCharts(lastChartPayload);
+        else loadCharts();
+      }
+      if (view === "speedtest") {
+        loadSpeedtestLive();
+      }
+    }
+
+    window.addEventListener("hashchange", () => {
+      const h = (location.hash || "").replace("#", "");
+      if (VIEW_TITLES[h]) setView(h, true);
+    });
+
+    /* Theme Controller */
+    function getEffectiveTheme() {
+      return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    }
+    function applyThemeUI() {
+      const isDark = getEffectiveTheme() === "dark";
+      document.getElementById("themeIconSun").classList.toggle("hidden", !isDark);
+      document.getElementById("themeIconMoon").classList.toggle("hidden", isDark);
+      document.getElementById("themeLabel").textContent = isDark ? t("theme_light") : t("theme_dark");
+    }
+    function toggleTheme() {
+      const next = getEffectiveTheme() === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("ncc_theme", next); } catch (e) {}
+      applyThemeUI();
+      if (lastChartPayload && currentView === "analytics") renderCharts(lastChartPayload);
+    }
+    window.addEventListener("storage", (e) => {
+      if (e.key === "ncc_theme" && (e.newValue === "light" || e.newValue === "dark")) {
+        document.documentElement.setAttribute("data-theme", e.newValue);
+        applyThemeUI();
+        if (lastChartPayload && currentView === "analytics") renderCharts(lastChartPayload);
+      }
+    });
+    applyThemeUI();
+
+    /* Crosshair Chart.js Plugin */
+    const crosshairPlugin = {
+      id: "crosshair",
+      afterDatasetsDraw(chart) {
+        const active = chart.tooltip?.getActiveElements?.();
+        if (!active || !active.length) return;
+        const { ctx, chartArea: { top, bottom } } = chart;
+        const x = active[0].element.x;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, bottom);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = getEffectiveTheme() === "dark" ? "rgba(237,237,237,0.2)" : "rgba(23,23,23,0.18)";
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+    Chart.register(crosshairPlugin);
+
+    /* Formatters */
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+    function fmtDur(sec) {
+      sec = Number(sec || 0);
+      if (sec <= 0) return "-";
+      const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+      if (d > 0) return `${d}h ${h}j`;
+      if (h > 0) return `${h}j ${m}m`;
+      if (m > 0) return `${m}m ${s} dtk`;
+      return `${s} dtk`;
+    }
+
+    function fmtBytes(bytes) {
+      bytes = Number(bytes || 0);
+      const gb = bytes / (1024 ** 3);
+      return gb >= 1024 ? (gb / 1024).toFixed(2) + " TB" : gb.toFixed(2) + " GB";
+    }
+
+    function parsePct(s) {
+      const n = parseFloat(String(s || "0").replace("%", ""));
+      return isNaN(n) ? 0 : Math.min(100, Math.max(0, n));
+    }
+
+    function normConnType(ct) {
+      const v = String(ct || "LAN").toUpperCase();
+      if (v.includes("5G")) return "5G";
+      if (v.includes("2.4")) return "2.4G";
+      return "LAN";
+    }
+
+    function cleanAlertMsg(msg) {
+      return String(msg || "")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/(\d+\.\d{2,})%/g, (_, n) => Math.round(parseFloat(n)) + "%");
+    }
+
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {}
+      }
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    /* Config Loader & Adaptive Capabilities */
+    async function loadConfig() {
+      try {
+        const res = await fetch("/api/config");
+        appCfg = await res.json();
+      } catch (e) {}
+
+      document.title = appCfg.app_title;
+      document.getElementById("appTitle").textContent = appCfg.app_title;
+      document.getElementById("appSubtitle").textContent = appCfg.app_subtitle;
+      document.getElementById("ispName").textContent = appCfg.isp_name;
+
+      // Respect APP_LANG default from server .env when user hasn't explicitly picked a language in browser
+      try {
+        if (!localStorage.getItem("ncc_lang") && (appCfg.app_lang === "en" || appCfg.app_lang === "id")) {
+          currentLang = appCfg.app_lang;
+        }
+      } catch (_) {}
+      applyLang();
+
+      document.getElementById("topoInetTitle").textContent = `Internet (${appCfg.internet_ip})`;
+      document.getElementById("topoOntTitle").textContent = appCfg.ont_name;
+      document.getElementById("topoOntIp").textContent = appCfg.ont_ip || "-";
+      document.getElementById("topoRouterTitle").textContent = appCfg.router_name;
+      document.getElementById("topoRouterIp").textContent = appCfg.router_ip;
+
+      const qlList = document.getElementById("quickLinksList");
+      const qlSec = document.getElementById("quickLinksSection");
+      if (appCfg.quick_links && appCfg.quick_links.length) {
+        qlSec.classList.remove("hidden");
+        qlList.innerHTML = appCfg.quick_links.map(l => `
+          <a href="${esc(l.url)}" target="_blank" rel="noopener" class="nav-item">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            <span class="truncate">${esc(l.label)}</span>
+          </a>`).join("");
+      } else {
+        qlSec.classList.add("hidden");
+      }
+
+      // Adaptive Topology Grid (3 cols if no ONT layer, 4 cols with ONT)
+      const topoGrid = document.getElementById("topologyGrid");
+      if (!appCfg.has_ont_layer) {
+        document.getElementById("topoOntCard").classList.add("hidden");
+        topoGrid.classList.remove("lg:grid-cols-4");
+        topoGrid.classList.add("lg:grid-cols-3");
+      }
+
+      // Adaptive Telemetry Row
+      const rCard = document.getElementById("routerTelemetryCard");
+      const oCard = document.getElementById("ontTelemetryCard");
+      const telGrid = document.getElementById("telemetryGrid");
+      if (!appCfg.has_router_driver) {
+        rCard.classList.add("hidden");
+        document.getElementById("tendaUptimeWrap").classList.add("hidden");
+        document.getElementById("btnRebootRouter").classList.add("hidden");
+      } else {
+        document.getElementById("routerCardTitle").textContent = `Trafik WAN · ${appCfg.router_name}`;
+        document.getElementById("btnRebootRouter").textContent = `Restart ${appCfg.router_name}`;
+      }
+
+      if (!appCfg.has_ont_driver) {
+        oCard.classList.add("hidden");
+        document.getElementById("monthlyUsageCard").classList.add("hidden");
+        document.getElementById("speedKpiPanel").classList.remove("lg:col-span-7");
+        document.getElementById("speedKpiPanel").classList.add("lg:col-span-12");
+        document.getElementById("btnRebootOnt").classList.add("hidden");
+      } else {
+        document.getElementById("ontCardTitle").textContent = `Optik & hardware · ${appCfg.ont_name}`;
+        document.getElementById("btnRebootOnt").textContent = `Restart ${appCfg.ont_name}`;
+      }
+
+      if (!appCfg.has_router_driver && !appCfg.has_ont_driver) {
+        telGrid.classList.add("hidden");
+        document.getElementById("rebootActionRow")?.classList.add("hidden");
+      } else if (appCfg.has_router_driver !== appCfg.has_ont_driver) {
+        telGrid.classList.remove("lg:grid-cols-2");
+        telGrid.classList.add("lg:grid-cols-1");
+      }
+    }
+
+    function fmtBadge(el, loss, ms) {
+      if (loss >= 100 || ms === null) { el.textContent = "Putus"; el.className = "tag tag-crit"; return "crit"; }
+      if (loss > 0) { el.textContent = "Loss"; el.className = "tag tag-warn"; return "warn"; }
+      el.textContent = "Online"; el.className = "tag tag-ok"; return "ok";
+    }
+
+    function updateOpticGauge(rxRaw) {
+      const rx = parseFloat(rxRaw);
+      const marker = document.getElementById("opticMarker");
+      const badge = document.getElementById("opticHealthBadge");
+      if (isNaN(rx)) { badge.textContent = "Tidak terbaca"; badge.className = "text-[12px] font-medium t-muted"; return; }
+      const pct = Math.max(2, Math.min(98, ((rx - (-30)) / ((-8) - (-30))) * 100));
+      marker.style.left = pct.toFixed(1) + "%";
+      if (rx >= -25 && rx <= -14) { badge.textContent = "Optimal"; badge.className = "text-[12px] font-medium t-ok"; }
+      else if (rx >= -27 && rx < -25) { badge.textContent = "Redaman tinggi"; badge.className = "text-[12px] font-medium t-warn"; }
+      else if (rx > -14 && rx <= -10) { badge.textContent = "Sinyal kuat"; badge.className = "text-[12px] font-medium t-warn"; }
+      else { badge.textContent = "Kritis"; badge.className = "text-[12px] font-medium t-crit"; }
+    }
+
+    function renderSparkline(svgId, peakId, values, color, fill) {
+      const svg = document.getElementById(svgId);
+      const peakEl = document.getElementById(peakId);
+      if (!svg) return;
+      const pts = (values || []).map(v => Number(v || 0));
+      const maxVal = Math.max(...pts, 0);
+      if (peakEl) peakEl.textContent = `Peak ${maxVal.toFixed(1)}`;
+      if (pts.length < 2) {
+        svg.innerHTML = `<line x1="0" y1="36" x2="220" y2="36" stroke="${color}" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+        return;
+      }
+      const w = 220, h = 44, pad = 4;
+      const ceil = Math.max(maxVal * 1.15, 1);
+      const coords = pts.map((v, i) => [
+        (i / (pts.length - 1)) * w,
+        h - pad - (v / ceil) * (h - pad * 2)
+      ]);
+      const lineD = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(" ");
+      const areaD = `${lineD} L${w},${h} L0,${h} Z`;
+      const last = coords[coords.length - 1];
+      svg.innerHTML = `
+        <path d="${areaD}" fill="${fill}" />
+        <path d="${lineD}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.5" fill="${color}" />`;
+    }
+
+    function renderUptime24h(u) {
+      if (!u) return;
+      const pct = u.uptime_pct ?? 100;
+      const s24 = document.getElementById("sla24Val");
+      s24.textContent = pct + "%";
+      s24.className = "font-medium " + (pct >= 99.5 ? "t-ok" : pct >= 98 ? "t-warn" : "t-crit");
+      document.getElementById("sla7Val").textContent = (u.sla_7d?.uptime_pct ?? 100) + "%";
+      document.getElementById("sla30Val").textContent = (u.sla_30d?.uptime_pct ?? 100) + "%";
+      document.getElementById("uptimeCounts").textContent = `${u.rto_samples || 0} RTO · ${u.loss_samples || 0} loss (${u.total_samples || 0} sampel)`;
+
+      const bars = document.getElementById("uptime24Bars");
+      const buckets = u.buckets || [];
+      if (buckets.length) document.getElementById("uptimeStartLbl").textContent = buckets[0].hour;
+      bars.innerHTML = buckets.map(b => {
+        const cls = b.status === "crit" ? "sla-crit" : b.status === "warn" ? "sla-warn" : b.status === "ok" ? "sla-ok" : "sla-nodata";
+        const tip = b.samples > 0
+          ? `${b.date_hour}:00 · ${b.samples} sampel · RTO ${b.rto} · Loss ${b.loss} · Avg ${b.avg_ms ?? "-"} ms`
+          : `${b.date_hour}:00 · Tidak ada data`;
+        return `<div class="sla-seg ${cls}" title="${esc(tip)}"></div>`;
+      }).join("");
+    }
+
+    function renderMonitors(list) {
+      allMonitors = list || [];
+      const grid = document.getElementById("monitorsGrid");
+      const cnt = document.getElementById("monitorCountLabel");
+      cnt.textContent = `${allMonitors.length} target`;
+      if (!allMonitors.length) {
+        grid.innerHTML = `<div class="text-[13px] t-muted py-6 text-center">Belum ada target kustom. Klik "Tambah target" untuk memantau Proxmox, website, DNS, atau server game.</div>`;
+        return;
+      }
+      grid.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">` + allMonitors.map(m => {
+        const isUp = m.last_status === "up";
+        const isDown = m.last_status === "down";
+        const dotCls = isUp ? "dot-ok" : isDown ? "dot-crit" : "dot-muted";
+        const statusTxt = isUp ? "Online" : isDown ? "Down" : "Menunggu";
+        const statusColor = isUp ? "t-ok" : isDown ? "t-crit" : "t-muted";
+        const msTxt = m.last_ms !== null && m.last_ms !== undefined ? `${m.last_ms} ms` : "-";
+        const codeTxt = m.monitor_type === "tcp"
+          ? (m.last_code ? `TCP :${m.last_code}` : "TCP")
+          : (m.last_code ? `HTTP ${m.last_code}` : (m.monitor_type === "ping" ? "ICMP" : "HTTP"));
+        return `<div class="p-3.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border)] flex flex-col justify-between gap-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="dot ${dotCls}"></span>
+                <span class="text-[13px] font-medium t-primary truncate">${esc(m.name)}</span>
+              </div>
+              <div class="text-[11.5px] t-muted mono truncate mt-0.5">${esc(m.target)}</div>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" onclick="openEditMonitor(${m.id})" class="t-muted hover:text-[var(--text-primary)] p-1 rounded bg-transparent border-0 cursor-pointer" title="Edit target" aria-label="Edit ${esc(m.name)}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </button>
+              <button type="button" onclick="deleteMonitor(${m.id})" class="t-muted hover:text-[var(--crit)] p-1 rounded bg-transparent border-0 cursor-pointer" title="Hapus target" aria-label="Hapus ${esc(m.name)}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11.5px] mono pt-2 hairline-t">
+            <span class="${statusColor} font-medium">${statusTxt} · ${esc(msTxt)}</span>
+            <span class="t-muted">${esc(codeTxt)} · ${m.uptime_24h ?? 100}%</span>
+          </div>
+        </div>`;
+      }).join("") + `</div>`;
+    }
+
+    function renderIncidentsAndAlerts() {
+      const incBox = document.getElementById("incidentsList");
+      document.getElementById("incTotalLbl").textContent = `${allIncidents.length} kejadian`;
+      document.getElementById("navIncCount").textContent = allIncidents.length;
+
+      if (!allIncidents.length) {
+        incBox.innerHTML = `<div class="p-5 text-[13px] t-ok">Tidak ada insiden RTO atau packet loss dalam 24 jam terakhir.</div>`;
+      } else {
+        incBox.innerHTML = allIncidents.map(inc => {
+          const isRto = inc.kind === "RTO";
+          const t0 = inc.start_ts.slice(11, 19);
+          const t1 = inc.ongoing ? "Sekarang" : inc.end_ts.slice(11, 19);
+          const timeRange = t0 === t1 ? t0 : `${t0} – ${t1}`;
+          return `<div class="feed-row ${isRto ? "sev-crit" : "sev-warn"}">
+            <div class="min-w-0">
+              <div class="text-[13px] font-medium ${isRto ? "t-crit" : "t-warn"}">${esc(inc.kind)} · ${esc(inc.layer)}</div>
+              <div class="text-[12px] t-muted mono mt-0.5">${esc(timeRange)} · Maks ${inc.max_loss}% loss</div>
+            </div>
+            <span class="text-[12px] t-secondary mono shrink-0">${esc(fmtDur(inc.duration_sec))}</span>
+          </div>`;
+        }).join("");
+      }
+
+      const alBox = document.getElementById("alertsList");
+      const list = alertFilter === "ISSUES" ? allAlerts.filter(a => a.severity !== "OK") : allAlerts;
+      if (!list.length) {
+        alBox.innerHTML = `<div class="p-5 text-[13px] t-muted">Belum ada catatan peringatan.</div>`;
+      } else {
+        alBox.innerHTML = list.slice(0, 30).map(a => {
+          const sev = a.severity === "CRITICAL" ? "sev-crit" : a.severity === "WARNING" ? "sev-warn" : "sev-ok";
+          const txtCls = a.severity === "CRITICAL" ? "t-crit" : a.severity === "WARNING" ? "t-warn" : "t-primary";
+          return `<div class="feed-row ${sev}">
+            <div class="min-w-0">
+              <div class="text-[12.5px] ${txtCls}">${esc(cleanAlertMsg(a.message))}</div>
+              <div class="text-[11px] t-muted mono mt-1">${esc(a.ts)}</div>
+            </div>
+          </div>`;
+        }).join("");
+      }
+    }
+
+    function setAlertFilter(f) {
+      alertFilter = f;
+      document.getElementById("af_ALL").classList.toggle("active", f === "ALL");
+      document.getElementById("af_ISSUES").classList.toggle("active", f === "ISSUES");
+      renderIncidentsAndAlerts();
+    }
+
+    function signalBarsHtml(rssiStr) {
+      const rssi = parseInt(rssiStr, 10);
+      if (isNaN(rssi) || rssi === 0) return "";
+      let lv = 1, cls = "on-bad";
+      if (rssi >= -55) { lv = 4; cls = "on-good"; }
+      else if (rssi >= -67) { lv = 3; cls = "on-good"; }
+      else if (rssi >= -76) { lv = 2; cls = "on-mid"; }
+      return `<span class="sig-bars" title="${rssi} dBm">` + [4,7,10,12].map((ht, i) => `<span style="height:${ht}px" class="${i < lv ? cls : ""}"></span>`).join("") + `</span>`;
+    }
+
+    async function loadOverview() {
+      const res = await fetch("/api/overview");
+      const d = await res.json();
+
+      document.getElementById("lastUpdated").textContent = new Date().toLocaleTimeString("id-ID");
+      if (d.server_uptime_sec !== undefined) {
+        document.getElementById("serverUptimeText").textContent = "Up " + fmtDur(d.server_uptime_sec);
+      }
+
+      // Diagnosis summary (top strip + sidebar status card)
+      const sev = d.diagnosis.severity;
+      const dotCls = sev === "CRITICAL" ? "dot dot-crit" : sev === "WARNING" ? "dot dot-warn" : "dot dot-ok";
+      document.getElementById("diagDot").className = dotCls;
+      document.getElementById("sidebarStatusDot").className = dotCls;
+      document.getElementById("diagTitle").textContent = d.diagnosis.title;
+      document.getElementById("sidebarStatusTitle").textContent = d.diagnosis.title;
+      document.getElementById("diagMsg").textContent = cleanAlertMsg(d.diagnosis.message);
+
+      if (d.ping) {
+        document.getElementById("tendaMs").textContent = d.ping.tenda_ms ?? "ERR";
+        document.getElementById("tendaLoss").textContent = `Loss ${Math.round(d.ping.tenda_loss)}%`;
+        fmtBadge(document.getElementById("tendaBadge"), d.ping.tenda_loss, d.ping.tenda_ms);
+        if (appCfg.has_ont_layer) {
+          document.getElementById("ontMs").textContent = d.ping.ont_ms ?? "ERR";
+          document.getElementById("ontLoss").textContent = `Loss ${Math.round(d.ping.ont_loss)}%`;
+          fmtBadge(document.getElementById("ontBadge"), d.ping.ont_loss, d.ping.ont_ms);
+        }
+        document.getElementById("inetMs").textContent = d.ping.internet_ms ?? "ERR";
+        document.getElementById("inetLoss").textContent = `Loss ${Math.round(d.ping.internet_loss)}%`;
+        fmtBadge(document.getElementById("inetBadge"), d.ping.internet_loss, d.ping.internet_ms);
+        document.getElementById("sidebarStatusSub").textContent = `Ping ${d.ping.internet_ms ?? "-"} ms · SLA ${d.uptime_24h?.uptime_pct ?? 100}%`;
+      }
+
+      renderUptime24h(d.uptime_24h);
+      renderMonitors(d.monitors || []);
+
+      const wh = d.wan_history || [];
+      if (appCfg.has_router_driver) {
+        renderSparkline("sparkDl", "sparkDlPeak", wh.map(x => x.dl_mbps), "#38bdf8", "rgba(56,189,248,0.12)");
+        renderSparkline("sparkUl", "sparkUlPeak", wh.map(x => x.ul_mbps), "#a78bfa", "rgba(167,139,250,0.12)");
+      }
+
+      const tel = d.telemetry || {};
+      const rtr = tel.router || tel.tenda;
+      if (rtr && rtr.connected) {
+        document.getElementById("tendaUptime").textContent = fmtDur(rtr.uptime_sec);
+        document.getElementById("liveWanDl").textContent = ((rtr.wan_down_kbps * 8) / 1000).toFixed(2);
+        document.getElementById("liveWanDlKb").textContent = rtr.wan_down_kbps.toFixed(1);
+        document.getElementById("liveWanUl").textContent = ((rtr.wan_up_kbps * 8) / 1000).toFixed(2);
+        document.getElementById("liveWanUlKb").textContent = rtr.wan_up_kbps.toFixed(1);
+        document.getElementById("localWanIp").textContent = rtr.wan_ip_local;
+        document.getElementById("wifi5gInfo").textContent = rtr.wifi_5g?.enabled ? rtr.wifi_5g.ssid : "Nonaktif";
+        document.getElementById("wifi24gInfo").textContent = rtr.wifi_24g?.enabled ? rtr.wifi_24g.ssid : "Nonaktif";
+      }
+
+      if (tel.wan) {
+        const ipv4 = tel.wan.public_ipv4 || "-";
+        document.getElementById("pubIpv4").textContent = ipv4;
+        document.getElementById("topoPubIp").textContent = "Exit " + ipv4;
+        document.getElementById("pubIpv6").textContent = tel.wan.public_ipv6 || "-";
+        const natEl = document.getElementById("wanNatTag");
+        if (tel.wan.is_cgnat === true) { natEl.textContent = "CGNAT"; natEl.className = "hidden md:inline-flex tag tag-warn"; }
+        else if (ipv4 !== "-") { natEl.textContent = "Direct IPv4"; natEl.className = "hidden md:inline-flex tag tag-ok"; }
+      }
+
+      if (appCfg.has_ont_driver && tel.ont) {
+        const ont = tel.ont;
+        const ob = document.getElementById("ontTeleBadge");
+        if (ont.connected) {
+          ob.textContent = "Terhubung"; ob.className = "tag tag-ok";
+          const rxTxt = (ont.rx_power || "-") + " dBm";
+          document.getElementById("ontRx").textContent = rxTxt;
+          document.getElementById("topoRx").textContent = rxTxt;
+          updateOpticGauge(ont.rx_power);
+          document.getElementById("ontTx").textContent = (ont.tx_power || "-") + " dBm";
+          document.getElementById("ontTemp").textContent = (ont.temp_c || "-") + " °C";
+          document.getElementById("ontVolt").textContent = (ont.voltage_v || "-") + " V";
+          document.getElementById("ontCpu").textContent = ont.cpu_pct || "-";
+          document.getElementById("ontRam").textContent = ont.ram_pct || "-";
+          document.getElementById("ontCpuBar").style.width = parsePct(ont.cpu_pct) + "%";
+          document.getElementById("ontRamBar").style.width = parsePct(ont.ram_pct) + "%";
+          document.getElementById("ontBias").textContent = (ont.bias_ma || "-") + " mA";
+          document.getElementById("ontBip").textContent = ont.bip_errors ?? 0;
+          document.getElementById("ontDrop").textContent = ont.dropped_pkts ?? 0;
+          if (ont.lan_ports?.length) {
+            document.getElementById("ontLanPorts").innerHTML = ont.lan_ports.map(lp => {
+              const shortLink = lp.up ? String(lp.link || "").replace(/\s*Full/i, "").replace(/\s*Half/i, "") : "Idle";
+              return `<div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--bg-page)] whitespace-nowrap" title="${esc(lp.port)}: ${esc(lp.link)}">
+                <span class="flex items-center gap-1.5 ${lp.up ? "t-primary font-medium" : "t-muted"}"><span class="dot ${lp.up ? "dot-ok" : "dot-muted"}"></span>${esc(lp.port)}</span>
+                <span class="${lp.up ? "t-ok" : "t-muted"}">${esc(shortLink)}</span>
+              </div>`;
+            }).join("");
+          }
+        } else { ob.textContent = "Terbatas"; ob.className = "tag tag-warn"; }
+      }
+
+      if (appCfg.has_ont_driver && d.monthly_usage) {
+        const u = d.monthly_usage;
+        const dl = u.dl_bytes || 0, ul = u.ul_bytes || 0, tot = dl + ul;
+        document.getElementById("usageMonth").textContent = u.month_key || "-";
+        document.getElementById("usageReboots").textContent = u.reboots ?? 0;
+        document.getElementById("usageDl").textContent = fmtBytes(dl);
+        document.getElementById("usageUl").textContent = fmtBytes(ul);
+        document.getElementById("usageTotal").textContent = fmtBytes(tot);
+        const dlPct = tot > 0 ? Math.round((dl / tot) * 100) : 50;
+        document.getElementById("usageBarDl").style.width = dlPct + "%";
+        document.getElementById("usageBarUl").style.width = (100 - dlPct) + "%";
+        document.getElementById("usageRatio").textContent = tot > 0 ? `DL ${dlPct}% / UL ${100 - dlPct}%` : "Menghitung...";
+      }
+
+      if (d.isp_plan) {
+        currentIspPlan = d.isp_plan;
+      }
+      if (d.latest_speed) {
+        document.getElementById("dlSpeed").textContent = d.latest_speed.download_mbps;
+        document.getElementById("ulSpeed").textContent = d.latest_speed.upload_mbps;
+        const pMs = Math.round(Number(d.latest_speed.ping_ms || 0) * 10) / 10;
+        const jMs = Math.round(Number(d.latest_speed.jitter_ms || 0) * 10) / 10;
+        if (currentIspPlan.ul_mbps) {
+          const ulPct = Math.round((d.latest_speed.upload_mbps / currentIspPlan.ul_mbps) * 100);
+          document.getElementById("speedPing").textContent = `${ulPct}% paket · ${pMs} ms`;
+        } else {
+          document.getElementById("speedPing").textContent = `${pMs} ms · J ${jMs} ms`;
+        }
+        document.getElementById("ispName").textContent = d.latest_speed.isp || appCfg.isp_name;
+        document.getElementById("serverName").textContent = d.latest_speed.server_name || "";
+      }
+      if (d.latest_speed && currentIspPlan.dl_mbps) {
+        const dlPct = Math.round((d.latest_speed.download_mbps / currentIspPlan.dl_mbps) * 100);
+        const cls = dlPct >= 80 ? "t-ok" : dlPct >= 50 ? "t-warn" : "t-crit";
+        document.getElementById("dlTrend").innerHTML = `<span class="${cls} font-medium">${dlPct}%</span> dari paket ${currentIspPlan.dl_mbps}M`;
+      } else if (d.trend_pct !== null) {
+        document.getElementById("dlTrend").innerHTML = d.trend_pct >= 0
+          ? `<span class="t-ok font-medium">+${d.trend_pct}%</span> vs rata 24J`
+          : `<span class="t-crit font-medium">${d.trend_pct}%</span> vs rata 24J`;
+      }
+      document.getElementById("avg24Dl").textContent = d.avg_24h.download_mbps ?? "-";
+      document.getElementById("avg24Ul").textContent = `UL ${d.avg_24h.upload_mbps ?? "-"} (${d.avg_24h.count} tes)`;
+      document.getElementById("avg7dDl").textContent = d.avg_7d.download_mbps ?? "-";
+      document.getElementById("avg7dUl").textContent = `UL ${d.avg_7d.upload_mbps ?? "-"} (${d.avg_7d.count} tes)`;
+
+      const devs = d.devices || {};
+      const unk = devs.unknown_online || 0;
+      document.getElementById("navDevCount").textContent = devs.online || 0;
+      document.getElementById("topoDevCount").textContent = devs.online || 0;
+      document.getElementById("topo5g").textContent = devs.cnt_5g || 0;
+      document.getElementById("topo24g").textContent = devs.cnt_24g || 0;
+      document.getElementById("topoLan").textContent = devs.cnt_lan || 0;
+      document.getElementById("clientSplit").textContent = `${devs.cnt_5g || 0} (5G) / ${devs.cnt_24g || 0} (2.4G)`;
+      document.getElementById("trustedMeta").textContent = `${devs.trusted_total || 0} trusted`;
+      const unkEl = document.getElementById("topoUnknownBadge");
+      unkEl.textContent = unk > 0 ? `${unk} asing` : "Semua dikenal";
+      unkEl.className = unk > 0 ? "text-[11.5px] font-medium t-warn" : "text-[11.5px] t-muted";
+      if (unk > 0) {
+        document.getElementById("unknownCountText").textContent = unk;
+        document.getElementById("unknownBanner").classList.remove("hidden");
+      } else {
+        document.getElementById("unknownBanner").classList.add("hidden");
+      }
+
+      const btn = document.getElementById("btnSpeedtest");
+      btn.disabled = !!d.is_speedtest_running;
+      document.getElementById("btnSpeedtestText").textContent = d.is_speedtest_running ? "Mengukur..." : "Test speed";
+      document.getElementById("navStLiveDot").classList.toggle("hidden", !d.is_speedtest_running);
+      if (d.is_speedtest_running && !stPollTimer) {
+        startSpeedtestPolling();
+      }
+
+      allAlerts = d.alerts || [];
+      allIncidents = d.incidents_24h || [];
+      renderIncidentsAndAlerts();
+    }
+
+    /* Charts */
+    function commonChartOptions(unit) {
+      const dark = getEffectiveTheme() === "dark";
+      const tickColor = dark ? "#787880" : "#737373";
+      const gridColor = dark ? "rgba(237,237,237,0.06)" : "rgba(23,23,23,0.06)";
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 260 },
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            align: "end",
+            labels: { color: dark ? "#a1a1a6" : "#525252", font: { size: 11.5, family: "Inter" }, usePointStyle: true, pointStyle: "circle", boxWidth: 6, boxHeight: 6, padding: 16 }
+          },
+          tooltip: {
+            backgroundColor: dark ? "#19191b" : "#ffffff",
+            borderColor: dark ? "rgba(237,237,237,0.14)" : "rgba(23,23,23,0.14)",
+            borderWidth: 1,
+            titleColor: dark ? "#ededed" : "#171717",
+            bodyColor: dark ? "#a1a1a6" : "#525252",
+            padding: 10,
+            cornerRadius: 8,
+            callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y} ${unit}` }
+          }
+        },
+        scales: {
+          x: { border: { display: false }, ticks: { color: tickColor, font: { size: 11, family: "JetBrains Mono" }, maxTicksLimit: 8 }, grid: { display: false } },
+          y: { beginAtZero: true, border: { display: false }, ticks: { color: tickColor, font: { size: 11, family: "JetBrains Mono" } }, grid: { color: gridColor } }
+        }
+      };
+    }
+
+    function renderCharts(d) {
+      const sLabels = d.speedtests.map(x => x.ts.slice(5, 16));
+      const dlData = d.speedtests.map(x => x.download_mbps);
+      const ulData = d.speedtests.map(x => x.upload_mbps);
+      const avgDl = dlData.length ? Number((dlData.reduce((a, b) => a + b, 0) / dlData.length).toFixed(2)) : 0;
+      document.getElementById("speedChartSub").textContent = `${dlData.length} pengukuran · Rata-rata download ${avgDl} Mbps`;
+
+      if (speedChart) speedChart.destroy();
+      speedChart = new Chart(document.getElementById("speedChart"), {
+        type: "line",
+        data: {
+          labels: sLabels,
+          datasets: [
+            { label: "Download", data: dlData, borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,0.08)", borderWidth: 1.8, tension: 0.12, fill: true, pointRadius: 2, pointHoverRadius: 5, pointHoverBackgroundColor: "#38bdf8" },
+            { label: "Upload", data: ulData, borderColor: "#a78bfa", borderWidth: 1.6, tension: 0.12, pointRadius: 2, pointHoverRadius: 5, pointHoverBackgroundColor: "#a78bfa" },
+            { label: "Rata-rata DL", data: dlData.map(() => avgDl), borderColor: "#4cc38a", borderWidth: 1.2, borderDash: [4, 4], pointRadius: 0, pointHoverRadius: 0 }
+          ]
+        },
+        options: commonChartOptions("Mbps")
+      });
+
+      const pLabels = d.pings.map(x => x.ts.slice(11, 19));
+      const pingDatasets = [
+        { label: appCfg.router_name || "Router", data: d.pings.map(x => x.tenda_ms), borderColor: "#4cc38a", borderWidth: 1.5, tension: 0.1, pointRadius: 0, pointHoverRadius: 4 },
+      ];
+      if (appCfg.has_ont_layer) {
+        pingDatasets.push({ label: appCfg.ont_name || "ONT", data: d.pings.map(x => x.ont_ms), borderColor: "#e5a93c", borderWidth: 1.5, tension: 0.1, pointRadius: 0, pointHoverRadius: 4 });
+      }
+      pingDatasets.push({ label: `Internet ${appCfg.internet_ip || "1.1.1.1"}`, data: d.pings.map(x => x.internet_ms), borderColor: "#38bdf8", borderWidth: 1.7, tension: 0.1, pointRadius: 0, pointHoverRadius: 4 });
+
+      if (pingChart) pingChart.destroy();
+      pingChart = new Chart(document.getElementById("pingChart"), {
+        type: "line",
+        data: { labels: pLabels, datasets: pingDatasets },
+        options: commonChartOptions("ms")
+      });
+    }
+
+    async function loadCharts() {
+      const res = await fetch(`/api/charts?hours=${chartHours}`);
+      lastChartPayload = await res.json();
+      if (currentView === "analytics") renderCharts(lastChartPayload);
+    }
+
+    function setChartHours(h) {
+      chartHours = h;
+      ["24h", "7d", "30d"].forEach((k, idx) => {
+        document.getElementById("btn" + k).classList.toggle("active", h === [24, 168, 720][idx]);
+      });
+      loadCharts();
+    }
+
+    /* Devices Table + Mobile Card List */
+    function renderDevices() {
+      const tbody = document.getElementById("devicesBody");
+      const mList = document.getElementById("devicesMobileList");
+      const q = (document.getElementById("devSearch")?.value || "").trim().toLowerCase();
+      const onlineOnly = document.getElementById("devOnlineOnly")?.checked ?? true;
+      const list = allDevices.filter(dev => {
+        if (onlineOnly && !dev.is_online) return false;
+        const ctype = normConnType(dev.connect_type);
+        if (devFilter === "UNKNOWN" && dev.is_known) return false;
+        if (devFilter === "5G" && ctype !== "5G") return false;
+        if (devFilter === "2.4G" && ctype !== "2.4G") return false;
+        if (devFilter === "LAN" && ctype !== "LAN") return false;
+        if (q && !`${dev.custom_name || ""} ${dev.hostname || ""} ${dev.ip || ""} ${dev.mac || ""}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center t-muted">Tidak ada perangkat yang sesuai filter.</td></tr>`;
+        if (mList) mList.innerHTML = `<div class="py-8 px-4 text-center text-[13px] t-muted">Tidak ada perangkat yang sesuai filter.</div>`;
+        return;
+      }
+      tbody.innerHTML = list.map(dev => {
+        const dot = dev.is_online ? `<span class="dot dot-ok"></span>` : `<span class="dot dot-muted"></span>`;
+        const nameHtml = (dev.custom_name || dev.hostname) ? esc(dev.custom_name || dev.hostname) : `<span class="t-muted">Belum dinamai</span>`;
+        const ctype = normConnType(dev.connect_type);
+        const connCls = ctype === "5G" ? "tag-accent" : "tag-neutral";
+        const sigText = dev.rssi && dev.rssi !== "0"
+          ? `${signalBarsHtml(dev.rssi)} <span class="mono">${esc(dev.rssi)} dBm</span> <span class="t-muted mono">· ${dev.link_rate || 0}M</span>`
+          : (dev.link_rate ? `<span class="t-secondary mono">${dev.link_rate}M LAN</span>` : `<span class="t-muted">—</span>`);
+        const dl = Number(dev.down_kbps || 0), ul = Number(dev.up_kbps || 0);
+        const trafText = (dl || ul)
+          ? `<span class="t-accent mono">${dl}</span> <span class="t-muted">/</span> <span class="t-violet mono">${ul} KB/s</span>`
+          : `<span class="t-muted mono">0 / 0</span>`;
+        const trustBtn = dev.is_known
+          ? `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', false)" class="text-[12px] t-secondary hover:text-[var(--text-primary)] cursor-pointer bg-transparent border-0 p-0" title="Klik untuk ubah ke Asing">Dikenal</button>`
+          : `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', true)" class="tag tag-warn cursor-pointer border-0" title="Klik untuk tandai Dikenal">Asing</button>`;
+        return `<tr>
+          <td>
+            <div class="flex items-center gap-2">
+              ${dot}
+              <span class="font-medium t-primary truncate max-w-[200px]">${nameHtml}</span>
+              <button type="button" onclick="renameDevice('${esc(dev.mac)}', '${esc(dev.custom_name || "")}')" class="t-muted hover:text-[var(--text-primary)] bg-transparent border-0 p-1 cursor-pointer" title="Ubah nama perangkat" aria-label="Ubah nama ${esc(dev.custom_name || dev.mac)}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </button>
+              <button type="button" onclick="sendWol('${esc(dev.mac)}')" class="t-muted hover:text-[var(--ok)] bg-transparent border-0 p-1 cursor-pointer" title="${esc(t("wol_title"))}" aria-label="${esc(t("wol_title"))} ${esc(dev.mac)}">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m6.364-5.364a9 9 0 11-12.728 0"/></svg>
+              </button>
+            </div>
+          </td>
+          <td>${trustBtn}</td>
+          <td><span class="tag ${connCls} mono">${esc(ctype)}</span></td>
+          <td class="whitespace-nowrap"><div class="inline-flex items-center gap-2">${sigText}</div></td>
+          <td class="whitespace-nowrap">${trafText}</td>
+          <td class="mono whitespace-nowrap">
+            <div class="t-primary text-[12.5px]">${esc(dev.ip)}</div>
+            <div class="text-[11px] t-muted">${esc(dev.mac)}</div>
+          </td>
+        </tr>`;
+      }).join("");
+
+      if (mList) {
+        mList.innerHTML = list.map(dev => {
+          const dot = dev.is_online ? `<span class="dot dot-ok"></span>` : `<span class="dot dot-muted"></span>`;
+          const nameHtml = (dev.custom_name || dev.hostname) ? esc(dev.custom_name || dev.hostname) : `<span class="t-muted">Belum dinamai</span>`;
+          const ctype = normConnType(dev.connect_type);
+          const connCls = ctype === "5G" ? "tag-accent" : "tag-neutral";
+          const sigText = dev.rssi && dev.rssi !== "0"
+            ? `${signalBarsHtml(dev.rssi)} <span class="mono">${esc(dev.rssi)} dBm</span>`
+            : (dev.link_rate ? `<span class="t-secondary mono">${dev.link_rate}M LAN</span>` : `<span class="t-muted">—</span>`);
+          const dl = Number(dev.down_kbps || 0), ul = Number(dev.up_kbps || 0);
+          const trafText = (dl || ul)
+            ? `<span class="t-accent mono">${dl}</span>/<span class="t-violet mono">${ul} KB/s</span>`
+            : `<span class="t-muted mono">0/0</span>`;
+          const trustBtn = dev.is_known
+            ? `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', false)" class="text-[11.5px] t-muted bg-transparent border-0 p-0 cursor-pointer">Dikenal</button>`
+            : `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', true)" class="tag tag-warn border-0 cursor-pointer">Asing</button>`;
+          return `<div class="p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${dot}
+                <span class="font-medium text-[13.5px] t-primary truncate">${nameHtml}</span>
+                <button type="button" onclick="renameDevice('${esc(dev.mac)}', '${esc(dev.custom_name || "")}')" class="t-muted bg-transparent border-0 p-0.5 cursor-pointer shrink-0" aria-label="Ubah nama">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                </button>
+                <button type="button" onclick="sendWol('${esc(dev.mac)}')" class="t-muted bg-transparent border-0 p-0.5 cursor-pointer shrink-0" title="${esc(t("wol_title"))}" aria-label="${esc(t("wol_title"))}">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m6.364-5.364a9 9 0 11-12.728 0"/></svg>
+                </button>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${trustBtn}
+                <span class="tag ${connCls} mono">${esc(ctype)}</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-[11.5px]">
+              <span class="mono t-secondary">${esc(dev.ip)} <span class="t-muted">· ${esc(dev.mac.slice(-8))}</span></span>
+              <span class="inline-flex items-center gap-2">${sigText} · ${trafText}</span>
+            </div>
+          </div>`;
+        }).join("");
+      }
+    }
+
+    async function loadDevices() {
+      const r = await fetch("/api/devices");
+      allDevices = (await r.json()).devices || [];
+      renderDevices();
+    }
+
+    function setDevFilter(f) {
+      devFilter = f;
+      Object.entries({ ALL: "df_ALL", "5G": "df_5G", "2.4G": "df_24G", LAN: "df_LAN", UNKNOWN: "df_UNKNOWN" }).forEach(([k, id]) => {
+        document.getElementById(id)?.classList.toggle("active", k === f);
+      });
+      renderDevices();
+    }
+
+    function jumpToUnknownDevices() {
+      setDevFilter("UNKNOWN");
+      setView("devices");
+    }
+
+    async function toggleTrust(mac, isKnown) {
+      await fetch(`/api/devices/${encodeURIComponent(mac)}/trust`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_known: isKnown })
+      });
+      await Promise.all([loadDevices(), loadOverview()]);
+      showToast(isKnown ? "Perangkat ditandai dikenal" : "Perangkat ditandai asing");
+    }
+
+    async function renameDevice(mac, cur) {
+      const name = prompt(`Nama perangkat (${mac}):`, cur);
+      if (name === null) return;
+      await fetch(`/api/devices/${encodeURIComponent(mac)}/rename`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ custom_name: name })
+      });
+      await Promise.all([loadDevices(), loadOverview()]);
+      showToast("Nama perangkat diperbarui");
+    }
+
+    async function sendWol(mac) {
+      const r = await fetch(`/api/devices/${encodeURIComponent(mac)}/wol`, { method: "POST" });
+      if (r.ok) {
+        showToast(`${t("wol_sent")} ${mac}`);
+      } else {
+        showToast(t("wol_failed"));
+      }
+    }
+
+    /* Custom Monitors (Add & Edit: HTTP, ICMP Ping, TCP Port) */
+    function setMonitorType(t) {
+      document.getElementById("mon_type").value = t;
+      document.getElementById("mtype_http").classList.toggle("active", t === "http");
+      document.getElementById("mtype_ping").classList.toggle("active", t === "ping");
+      document.getElementById("mtype_tcp").classList.toggle("active", t === "tcp");
+      const ph = t === "http" ? "https://example.com" : t === "tcp" ? "192.168.1.10:25565" : "192.168.1.10";
+      document.getElementById("mon_target").placeholder = ph;
+    }
+    function openAddMonitor() {
+      document.getElementById("mon_edit_id").value = "";
+      document.getElementById("addMonTitle").textContent = "Tambah target monitor";
+      document.getElementById("monSubmitBtn").textContent = "Simpan & cek";
+      document.getElementById("mon_name").value = "";
+      document.getElementById("mon_target").value = "";
+      setMonitorType("http");
+      document.getElementById("addMonitorDialog").showModal();
+    }
+    function openEditMonitor(id) {
+      const m = allMonitors.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById("mon_edit_id").value = String(m.id);
+      document.getElementById("addMonTitle").textContent = "Edit target monitor";
+      document.getElementById("monSubmitBtn").textContent = "Perbarui & cek";
+      document.getElementById("mon_name").value = m.name || "";
+      document.getElementById("mon_target").value = m.target || "";
+      setMonitorType((m.monitor_type || "http").toLowerCase());
+      document.getElementById("addMonitorDialog").showModal();
+    }
+    async function submitAddMonitor(e) {
+      e.preventDefault();
+      const editId = document.getElementById("mon_edit_id").value.trim();
+      const name = document.getElementById("mon_name").value.trim();
+      const monitor_type = document.getElementById("mon_type").value;
+      const target = document.getElementById("mon_target").value.trim();
+      if (!name || !target) return;
+      const url = editId ? `/api/monitors/${editId}` : "/api/monitors";
+      const method = editId ? "PUT" : "POST";
+      const r = await fetch(url, {
+        method, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, monitor_type, target })
+      });
+      if (r.ok) {
+        document.getElementById("mon_edit_id").value = "";
+        document.getElementById("mon_name").value = "";
+        document.getElementById("mon_target").value = "";
+        document.getElementById("addMonitorDialog").close();
+        await loadOverview();
+        showToast(editId ? "Target monitor diperbarui" : "Target monitor ditambahkan");
+      } else {
+        showToast("Gagal menyimpan target");
+      }
+    }
+    async function deleteMonitor(id) {
+      if (!confirm("Hapus target uptime monitor ini?")) return;
+      await fetch(`/api/monitors/${id}`, { method: "DELETE" });
+      await loadOverview();
+      showToast("Target monitor dihapus");
+    }
+
+    /* Actions */
+    async function copyIspReport(btn) {
+      const orig = btn.textContent;
+      try {
+        const d = await (await fetch("/api/isp-report")).json();
+        const ok = await copyTextToClipboard(d.text);
+        if (ok) {
+          btn.textContent = "Tersalin";
+          showToast("Laporan gangguan CS tersalin ke clipboard");
+        } else {
+          showToast("Gagal menyalin otomatis");
+        }
+      } catch (_) {
+        showToast("Gagal mengambil laporan");
+      }
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    }
+
+    /* Live Speedtest Tab (60fps rAF-smoothed Arc Gauge + Left-to-Right Smooth Bezier Curves) */
+    const ST_ARC_LEN = 385.37;
+    const ST_CX = 120, ST_CY = 122, ST_R = 92;
+    const stAnim = {
+      curMbps: 0,
+      targetMbps: 0,
+      curRatio: 0,
+      targetRatio: 0,
+      curProg: 0,
+      targetProg: 0,
+      running: false,
+      rafId: null,
+      lastTs: 0,
+      strokeCol: "var(--accent)",
+    };
+
+    function mbpsToArcRatio(mbps) {
+      const v = Math.max(0, Number(mbps || 0));
+      if (v <= 0) return 0;
+      return Math.min(1, Math.log10(v + 1) / Math.log10(1001));
+    }
+
+    function initGaugeTicks() {
+      const g = document.getElementById("stGaugeTicks");
+      if (!g || g.childElementCount > 0) return;
+      const marks = [0, 10, 50, 150, 400, 1000];
+      let html = "";
+      // Fine decorative instrument ticks along outer rim
+      for (let i = 0; i <= 24; i++) {
+        const deg = 150 + (i / 24) * 240;
+        const rad = (deg * Math.PI) / 180;
+        const major = i % 4 === 0;
+        const r1 = ST_R - (major ? 14 : 11);
+        const r2 = ST_R - 8;
+        html += `<line x1="${(ST_CX + r1 * Math.cos(rad)).toFixed(1)}" y1="${(ST_CY + r1 * Math.sin(rad)).toFixed(1)}" x2="${(ST_CX + r2 * Math.cos(rad)).toFixed(1)}" y2="${(ST_CY + r2 * Math.sin(rad)).toFixed(1)}" stroke="var(--border-strong)" stroke-width="${major ? 1.4 : 1}" opacity="${major ? 0.75 : 0.4}" />`;
+      }
+      // Mathematically aligned logarithmic labels
+      for (const m of marks) {
+        const ratio = mbpsToArcRatio(m);
+        const deg = 150 + ratio * 240;
+        const rad = (deg * Math.PI) / 180;
+        const lr = ST_R + 18;
+        const lx = ST_CX + lr * Math.cos(rad);
+        const ly = ST_CY + lr * Math.sin(rad) + 3.5;
+        html += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle">${m}</text>`;
+      }
+      g.innerHTML = html;
+    }
+
+    function paintGaugeFrame(ratio, mbps, progPct, showTip) {
+      const arc = document.getElementById("stGaugeArc");
+      const tip = document.getElementById("stGaugeTip");
+      const valLbl = document.getElementById("stGaugeValue");
+      const topBar = document.getElementById("stTopProgress");
+      if (!arc || !valLbl) return;
+
+      const clamped = Math.max(0, Math.min(1, ratio));
+      arc.style.stroke = stAnim.strokeCol;
+      arc.style.strokeDashoffset = (ST_ARC_LEN * (1 - clamped)).toFixed(2);
+      valLbl.textContent = Math.max(0, mbps).toFixed(1);
+
+      if (tip) {
+        const rad = ((150 + clamped * 240) * Math.PI) / 180;
+        tip.setAttribute("cx", (ST_CX + ST_R * Math.cos(rad)).toFixed(2));
+        tip.setAttribute("cy", (ST_CY + ST_R * Math.sin(rad)).toFixed(2));
+        tip.style.stroke = stAnim.strokeCol;
+        tip.style.opacity = showTip && clamped > 0.004 ? "1" : "0";
+      }
+      if (topBar) {
+        topBar.style.width = stAnim.running ? `${Math.max(2, progPct).toFixed(1)}%` : "0%";
+        topBar.style.backgroundColor = stAnim.strokeCol;
+      }
+    }
+
+    function stepGaugeAnimation(ts) {
+      if (!stAnim.lastTs) stAnim.lastTs = ts;
+      const dt = Math.min(50, Math.max(8, ts - stAnim.lastTs));
+      stAnim.lastTs = ts;
+
+      // Frame-rate independent exponential smoothing (silky 60fps glide)
+      const alpha = 1 - Math.exp(-dt / 135);
+      const progAlpha = 1 - Math.exp(-dt / 180);
+
+      stAnim.curMbps += (stAnim.targetMbps - stAnim.curMbps) * alpha;
+      stAnim.curRatio += (stAnim.targetRatio - stAnim.curRatio) * alpha;
+      stAnim.curProg += (stAnim.targetProg - stAnim.curProg) * progAlpha;
+
+      const settled =
+        !stAnim.running &&
+        Math.abs(stAnim.targetMbps - stAnim.curMbps) < 0.04 &&
+        Math.abs(stAnim.targetRatio - stAnim.curRatio) < 0.0008 &&
+        Math.abs(stAnim.targetProg - stAnim.curProg) < 0.2;
+
+      if (settled) {
+        stAnim.curMbps = stAnim.targetMbps;
+        stAnim.curRatio = stAnim.targetRatio;
+        stAnim.curProg = stAnim.targetProg;
+        paintGaugeFrame(stAnim.curRatio, stAnim.curMbps, stAnim.curProg, stAnim.curRatio > 0.01);
+        stAnim.rafId = null;
+        stAnim.lastTs = 0;
+        return;
+      }
+
+      paintGaugeFrame(stAnim.curRatio, stAnim.curMbps, stAnim.curProg, true);
+      stAnim.rafId = requestAnimationFrame(stepGaugeAnimation);
+    }
+
+    function kickGaugeAnimation() {
+      initGaugeTicks();
+      if (!stAnim.rafId) {
+        stAnim.lastTs = 0;
+        stAnim.rafId = requestAnimationFrame(stepGaugeAnimation);
+      }
+    }
+
+    function buildSmoothBezierPath(coords) {
+      if (coords.length < 2) return "";
+      let d = `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const p0 = coords[Math.max(0, i - 1)];
+        const p1 = coords[i];
+        const p2 = coords[i + 1];
+        const p3 = coords[Math.min(coords.length - 1, i + 2)];
+        const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+        const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+        const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+        const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+        d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function renderLiveCurve(svgId, peakId, samples, color, fill) {
+      const svg = document.getElementById(svgId);
+      const peakEl = document.getElementById(peakId);
+      if (!svg) return;
+      const list = (samples || []).filter(s => s && typeof s.mbps === "number");
+      if (!list.length) {
+        if (peakEl) peakEl.textContent = "Menunggu...";
+        svg.innerHTML = `<line x1="0" y1="60" x2="260" y2="60" stroke="${color}" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+        return;
+      }
+      const peak = Math.max(...list.map(s => s.mbps));
+      if (peakEl) peakEl.textContent = `Peak ${peak.toFixed(1)} Mbps`;
+      const w = 260, h = 68, padTop = 7, padBot = 5;
+      // Stable ceiling stepped in clean increments so curve doesn't bounce vertically
+      const ceil = Math.max(Math.ceil((peak * 1.15) / 50) * 50, 50);
+
+      // Map X strictly by actual test progress (0..100%) so the curve grows smoothly left-to-right!
+      const coords = list.map((s, i) => {
+        const pNorm = typeof s.p === "number" ? Math.max(0, Math.min(100, s.p)) / 100 : (i / Math.max(1, list.length - 1));
+        const x = Math.max(2, pNorm * (w - 4));
+        const y = h - padBot - (Math.max(0, s.mbps) / ceil) * (h - padTop - padBot);
+        return [x, y];
+      });
+      if (coords.length === 1) {
+        coords.unshift([0, coords[0][1]]);
+      }
+      const lineD = buildSmoothBezierPath(coords);
+      const last = coords[coords.length - 1];
+      const first = coords[0];
+      const areaD = `${lineD} L${last[0].toFixed(1)},${h} L${first[0].toFixed(1)},${h} Z`;
+      svg.innerHTML = `
+        <line x1="0" y1="${(h - padBot).toFixed(1)}" x2="${w}" y2="${(h - padBot).toFixed(1)}" stroke="var(--border)" stroke-width="1" />
+        <path d="${areaD}" fill="${fill}" />
+        <path d="${lineD}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" />
+        <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.2" fill="${color}" />`;
+    }
+
+    function applyQualityCell(gradeId, noteId, obj) {
+      const gEl = document.getElementById(gradeId);
+      const nEl = document.getElementById(noteId);
+      if (!obj) {
+        gEl.textContent = "-"; gEl.className = "tag tag-neutral";
+        nEl.textContent = "Menunggu hasil tes";
+        return;
+      }
+      gEl.textContent = obj.grade;
+      gEl.className = "tag " + (obj.tone === "ok" ? "tag-ok" : obj.tone === "warn" ? "tag-warn" : "tag-crit");
+      nEl.textContent = obj.note;
+    }
+
+    function setSpeedtestEngine(eng) {
+      if (localTestRunning) return;
+      speedtestEngine = eng;
+      ["cloudflare", "ookla", "local"].forEach(k => {
+        document.getElementById("stMode_" + k)?.classList.toggle("active", k === eng);
+      });
+      const srvBtn = document.getElementById("stServerPickerBtn");
+      const metaBox = document.getElementById("stEngineMeta");
+      const metaVal = document.getElementById("stEngineMetaVal");
+      if (eng === "ookla") {
+        srvBtn.classList.remove("hidden");
+        metaBox.classList.add("hidden");
+      } else {
+        srvBtn.classList.add("hidden");
+        metaBox.classList.remove("hidden");
+        metaVal.textContent = eng === "local"
+          ? "Browser ↔ Server ini (LAN / Wi-Fi)"
+          : "Cloudflare Edge (Bebas limit)";
+      }
+      const noticeEl = document.getElementById("stNoticeBanner");
+      if (noticeEl) noticeEl.classList.add("hidden");
+    }
+
+    function setStNotice(msg, tone) {
+      const el = document.getElementById("stNoticeBanner");
+      if (!el) return;
+      if (!msg) { el.classList.add("hidden"); return; }
+      el.classList.remove("hidden");
+      el.textContent = msg;
+      if (tone === "crit") {
+        el.style.background = "var(--crit-soft)";
+        el.style.borderColor = "rgba(229,72,77,0.3)";
+        el.style.color = "var(--crit)";
+      } else {
+        el.style.background = "var(--warn-soft)";
+        el.style.borderColor = "rgba(229,169,60,0.3)";
+        el.style.color = "var(--warn)";
+      }
+    }
+
+    function computeLocalQuality(dl, ul, ping, jitter, dlLat, ulLat) {
+      const bloatDelta = Math.max(0, Math.max(dlLat || ping, ulLat || ping) - ping);
+      const stream = dl >= 100 ? { grade: "Sangat baik", tone: "ok", note: "Streaming 4K/NAS lancar" }
+        : dl >= 30 ? { grade: "Baik", tone: "ok", note: "Cukup untuk HD/4K lokal" }
+        : { grade: "Cukup", tone: "warn", note: "Sinyal Wi-Fi agak lemah" };
+      const game = (ping <= 8 && jitter <= 3) ? { grade: "Sangat baik", tone: "ok", note: "Latensi LAN/Wi-Fi prima" }
+        : ping <= 20 ? { grade: "Baik", tone: "ok", note: "Wi-Fi stabil" }
+        : { grade: "Cukup", tone: "warn", note: "Pertimbangkan pindah ke 5G/LAN" };
+      const call = (dl >= 50 && ul >= 50) ? { grade: "Sangat baik", tone: "ok", note: "Transfer file & call lancar" }
+        : (dl >= 15 && ul >= 15) ? { grade: "Baik", tone: "ok", note: "Stabil" }
+        : { grade: "Cukup", tone: "warn", note: "Upload lokal terbatas" };
+      const bloat = bloatDelta <= 5 ? { grade: "A+", tone: "ok", delta_ms: Number(bloatDelta.toFixed(1)) }
+        : bloatDelta <= 20 ? { grade: "A", tone: "ok", delta_ms: Number(bloatDelta.toFixed(1)) }
+        : bloatDelta <= 50 ? { grade: "B", tone: "ok", delta_ms: Number(bloatDelta.toFixed(1)) }
+        : { grade: "C", tone: "warn", delta_ms: Number(bloatDelta.toFixed(1)) };
+      return { streaming: stream, gaming: game, video_call: call, bufferbloat: bloat };
+    }
+
+    async function runLocalLanSpeedtest() {
+      if (localTestRunning) return;
+      localTestRunning = true;
+      setStNotice(null);
+      const live = {
+        running: true,
+        engine: "local",
+        phase: "ping",
+        overall_progress: 4,
+        current_mbps: 0,
+        download_mbps: null,
+        upload_mbps: null,
+        ping_ms: null,
+        jitter_ms: null,
+        dl_latency_ms: null,
+        ul_latency_ms: null,
+        packet_loss: 0,
+        dl_bytes: 0,
+        ul_bytes: 0,
+        dl_samples: [],
+        ul_samples: [],
+        isp: "Jaringan Lokal",
+        server_name: `Server (${location.host})`,
+        result_url: "",
+        notice: null,
+        error: null,
+        updated_at: new Date().toTimeString().slice(0, 8),
+      };
+      const renderLocal = () => {
+        const q = computeLocalQuality(
+          live.download_mbps || 0, live.upload_mbps || 0, live.ping_ms || 0, live.jitter_ms || 0, live.dl_latency_ms, live.ul_latency_ms
+        );
+        renderSpeedtestLiveState({ live, quality: live.phase === "done" ? q : { bufferbloat: live.dl_latency_ms ? q.bufferbloat : null }, history: null });
+      };
+
+      try {
+        // 1. Ping LAN/Wi-Fi (12 warm probes)
+        renderLocal();
+        await fetch("/api/speedtest/local/ping", { cache: "no-store" });
+        const rtts = [];
+        for (let i = 0; i < 12; i++) {
+          const t0 = performance.now();
+          await fetch(`/api/speedtest/local/ping?r=${i}_${Date.now()}`, { cache: "no-store" });
+          rtts.push(performance.now() - t0);
+          const s = [...rtts].sort((a, b) => a - b);
+          live.ping_ms = Number(s[Math.floor(s.length / 2)].toFixed(2));
+          let jSum = 0;
+          for (let j = 1; j < rtts.length; j++) jSum += Math.abs(rtts[j] - rtts[j - 1]);
+          live.jitter_ms = Number((rtts.length > 1 ? jSum / (rtts.length - 1) : 0).toFixed(2));
+          live.overall_progress = 6 + ((i + 1) / 12) * 14;
+          renderLocal();
+        }
+
+        // Helper: concurrent loaded latency probe in browser
+        const runLoadedProbe = (ctrl, outArr) => {
+          (async () => {
+            while (!ctrl.signal.aborted) {
+              const t0 = performance.now();
+              try {
+                await fetch(`/api/speedtest/local/ping?l=${Date.now()}`, { cache: "no-store", signal: ctrl.signal });
+                outArr.push(performance.now() - t0);
+              } catch (_) { break; }
+              await new Promise(r => setTimeout(r, 320));
+            }
+          })();
+        };
+
+        // 2. Local Download (3 parallel streams for 5s)
+        live.phase = "download";
+        const dlCtrl = new AbortController();
+        let dlBytes = 0;
+        const dlLoaded = [];
+        runLoadedProbe(dlCtrl, dlLoaded);
+
+        const dlWorkers = [0, 1, 2].map(async (wIdx) => {
+          while (!dlCtrl.signal.aborted) {
+            try {
+              const resp = await fetch(`/api/speedtest/local/down?bytes_len=50000000&w=${wIdx}_${Date.now()}`, { cache: "no-store", signal: dlCtrl.signal });
+              const reader = resp.body.getReader();
+              while (!dlCtrl.signal.aborted) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (value) dlBytes += value.byteLength;
+              }
+            } catch (_) { break; }
+          }
+        });
+
+        const dlStart = performance.now();
+        const dlDur = 5000;
+        const dlWin = [];
+        const dlRates = [];
+        while (performance.now() - dlStart < dlDur) {
+          await new Promise(r => setTimeout(r, 85));
+          const nowT = performance.now();
+          const el = nowT - dlStart;
+          dlWin.push([nowT, dlBytes]);
+          while (dlWin.length > 2 && nowT - dlWin[0][0] > 900) dlWin.shift();
+          const dtSec = Math.max(0.05, (dlWin[dlWin.length - 1][0] - dlWin[0][0]) / 1000);
+          const dB = dlWin[dlWin.length - 1][1] - dlWin[0][1];
+          const mbps = Number(((dB * 8) / dtSec / 1e6).toFixed(2));
+          if (el > 500 && mbps > 0) dlRates.push(mbps);
+          const prog = Math.min(1, el / dlDur);
+          live.current_mbps = mbps;
+          live.download_mbps = mbps;
+          live.dl_bytes = dlBytes;
+          live.overall_progress = 20 + prog * 40;
+          if (dlLoaded.length) {
+            const sl = [...dlLoaded].sort((a, b) => a - b);
+            live.dl_latency_ms = Number(sl[Math.floor(sl.length / 2)].toFixed(2));
+          }
+          live.dl_samples.push({ p: Number((prog * 100).toFixed(1)), mbps });
+          renderLocal();
+        }
+        dlCtrl.abort();
+        await Promise.allSettled(dlWorkers);
+        if (dlRates.length) {
+          const sr = [...dlRates].sort((a, b) => a - b);
+          live.download_mbps = sr[Math.min(sr.length - 1, Math.floor(sr.length * 0.75))];
+        }
+
+        // 3. Local Upload (3 parallel XHR streams with upload progress for 5s)
+        live.phase = "upload";
+        live.current_mbps = 0;
+        const ulCtrl = new AbortController();
+        const ulLoaded = [];
+        runLoadedProbe(ulCtrl, ulLoaded);
+
+        const payloadChunk = new Uint8Array(4 * 1024 * 1024);
+        let ulBytesCompleted = 0;
+        const ulInFlight = [0, 0, 0];
+        const xhrs = [];
+        const ulStart = performance.now();
+        const ulDur = 5000;
+
+        const spawnUpload = (idx) => {
+          if (ulCtrl.signal.aborted) return;
+          const xhr = new XMLHttpRequest();
+          xhrs.push(xhr);
+          xhr.open("POST", `/api/speedtest/local/up?w=${idx}_${Date.now()}`, true);
+          xhr.upload.onprogress = (ev) => { ulInFlight[idx] = ev.loaded; };
+          xhr.onload = () => {
+            ulBytesCompleted += payloadChunk.byteLength;
+            ulInFlight[idx] = 0;
+            if (!ulCtrl.signal.aborted) spawnUpload(idx);
+          };
+          xhr.onerror = () => { ulInFlight[idx] = 0; };
+          xhr.send(payloadChunk);
+        };
+        [0, 1, 2].forEach(spawnUpload);
+
+        const ulWin = [];
+        const ulRates = [];
+        while (performance.now() - ulStart < ulDur) {
+          await new Promise(r => setTimeout(r, 85));
+          const nowT = performance.now();
+          const el = nowT - ulStart;
+          const curUl = ulBytesCompleted + ulInFlight[0] + ulInFlight[1] + ulInFlight[2];
+          ulWin.push([nowT, curUl]);
+          while (ulWin.length > 2 && nowT - ulWin[0][0] > 900) ulWin.shift();
+          const dtSec = Math.max(0.05, (ulWin[ulWin.length - 1][0] - ulWin[0][0]) / 1000);
+          const dB = ulWin[ulWin.length - 1][1] - ulWin[0][1];
+          const mbps = Number(((dB * 8) / dtSec / 1e6).toFixed(2));
+          if (el > 500 && mbps > 0) ulRates.push(mbps);
+          const prog = Math.min(1, el / ulDur);
+          live.current_mbps = mbps;
+          live.upload_mbps = mbps;
+          live.ul_bytes = curUl;
+          live.overall_progress = 60 + prog * 38;
+          if (ulLoaded.length) {
+            const sl = [...ulLoaded].sort((a, b) => a - b);
+            live.ul_latency_ms = Number(sl[Math.floor(sl.length / 2)].toFixed(2));
+          }
+          live.ul_samples.push({ p: Number((prog * 100).toFixed(1)), mbps });
+          renderLocal();
+        }
+        ulCtrl.abort();
+        xhrs.forEach(x => { try { x.abort(); } catch (_) {} });
+        if (ulRates.length) {
+          const sr = [...ulRates].sort((a, b) => a - b);
+          live.upload_mbps = sr[Math.min(sr.length - 1, Math.floor(sr.length * 0.75))];
+        }
+
+        live.running = false;
+        live.phase = "done";
+        live.overall_progress = 100;
+        live.current_mbps = live.download_mbps || 0;
+        localTestRunning = false;
+        renderLocal();
+        showToast(`Lokal selesai · DL ${live.download_mbps} Mbps · UL ${live.upload_mbps} Mbps`);
+      } catch (e) {
+        live.running = false;
+        live.phase = "error";
+        live.error = "Tes jaringan lokal dibatalkan atau gagal.";
+        localTestRunning = false;
+        renderLocal();
+      } finally {
+        localTestRunning = false;
+        const rb = document.getElementById("stRunBtn");
+        if (rb && !stAnim.running) {
+          rb.disabled = false;
+          document.getElementById("stRunBtnText").textContent = "Mulai tes kecepatan";
+        }
+      }
+    }
+
+    function renderSpeedtestLiveState(payload) {
+      initGaugeTicks();
+      const live = payload.live || {};
+      const q = payload.quality || {};
+      const hist = payload.history;
+      if (payload.isp_plan) currentIspPlan = payload.isp_plan;
+
+      const engLabel = live.engine === "local" ? "Lokal LAN" : live.engine === "ookla" ? "Ookla" : "Cloudflare";
+      const phaseMap = {
+        idle: "Siap mengukur",
+        connecting: `Menghubungkan (${engLabel})...`,
+        ping: `Mengukur latensi & jitter (${engLabel})...`,
+        download: `Mengukur download (${engLabel})...`,
+        upload: `Mengukur upload (${engLabel})...`,
+        done: `Pengukuran selesai (${engLabel})`,
+        error: "Pengukuran gagal"
+      };
+      document.getElementById("stPhaseLabel").textContent = phaseMap[live.phase] || "Siap";
+      const pct = Math.round(live.overall_progress || 0);
+      document.getElementById("stProgressPct").textContent = live.running ? `${pct}%` : (live.updated_at ? String(live.updated_at).slice(-8) : "Siap");
+
+      if (live.phase === "error" && live.error) {
+        setStNotice(live.error, "crit");
+      } else if (live.notice) {
+        setStNotice(live.notice, "warn");
+      } else {
+        setStNotice(null);
+      }
+
+      // Drive 60fps smooth animation targets (preserve last speed on error instead of dropping to 0)
+      const modeLbl = document.getElementById("stGaugeMode");
+      let gaugeMbps = stAnim.targetMbps;
+      let strokeCol = "var(--accent)";
+      if (live.phase === "upload") {
+        gaugeMbps = live.current_mbps || live.upload_mbps || 0;
+        modeLbl.textContent = "Upload";
+        strokeCol = "var(--violet)";
+      } else if (live.phase === "download") {
+        gaugeMbps = live.current_mbps || live.download_mbps || 0;
+        modeLbl.textContent = "Download";
+        strokeCol = "var(--accent)";
+      } else if (live.phase === "ping" || live.phase === "connecting") {
+        gaugeMbps = 0;
+        modeLbl.textContent = live.ping_ms ? `Ping ${live.ping_ms} ms` : "Menghubungkan";
+        strokeCol = "var(--ok)";
+      } else if (live.phase === "error") {
+        gaugeMbps = live.download_mbps || stAnim.curMbps || 0;
+        modeLbl.textContent = "Download terakhir";
+        strokeCol = "var(--accent)";
+      } else {
+        gaugeMbps = live.download_mbps || 0;
+        modeLbl.textContent = live.engine === "local" ? "Download lokal" : "Download terakhir";
+        strokeCol = "var(--accent)";
+      }
+      stAnim.running = !!live.running;
+      stAnim.strokeCol = strokeCol;
+      stAnim.targetMbps = Number(gaugeMbps || 0);
+      stAnim.targetRatio = mbpsToArcRatio(stAnim.targetMbps);
+      stAnim.targetProg = live.running ? Number(live.overall_progress || 0) : 0;
+      kickGaugeAnimation();
+
+      const runBtn = document.getElementById("stRunBtn");
+      runBtn.disabled = !!live.running || localTestRunning;
+      document.getElementById("stRunBtnText").textContent = (live.running || localTestRunning) ? "Sedang mengukur..." : "Mulai tes kecepatan";
+      document.getElementById("navStLiveDot").classList.toggle("hidden", !(live.running || localTestRunning));
+
+      // Primary 4 cells
+      document.getElementById("stDlVal").textContent = live.download_mbps !== null && live.download_mbps !== undefined ? live.download_mbps : "-";
+      document.getElementById("stUlVal").textContent = live.upload_mbps !== null && live.upload_mbps !== undefined ? live.upload_mbps : "-";
+      document.getElementById("stPingVal").textContent = live.ping_ms !== null && live.ping_ms !== undefined ? live.ping_ms : "-";
+      document.getElementById("stJitterVal").textContent = `Jitter ${live.jitter_ms ?? "-"} ms`;
+      document.getElementById("stLossVal").textContent = live.packet_loss !== null && live.packet_loss !== undefined ? live.packet_loss : "-";
+
+      const dlMbTxt = live.dl_bytes ? `${(live.dl_bytes / (1024 * 1024)).toFixed(0)} MB` : "";
+      const ulMbTxt = live.ul_bytes ? `${(live.ul_bytes / (1024 * 1024)).toFixed(0)} MB` : "";
+      if (live.engine !== "local" && currentIspPlan.dl_mbps && live.download_mbps) {
+        const p = Math.round((live.download_mbps / currentIspPlan.dl_mbps) * 100);
+        document.getElementById("stDlBytes").textContent = `${p}% paket` + (dlMbTxt ? ` · ${dlMbTxt}` : "");
+      } else {
+        document.getElementById("stDlBytes").textContent = dlMbTxt ? `${dlMbTxt} diterima` : "-";
+      }
+      if (live.engine !== "local" && currentIspPlan.ul_mbps && live.upload_mbps) {
+        const p = Math.round((live.upload_mbps / currentIspPlan.ul_mbps) * 100);
+        document.getElementById("stUlBytes").textContent = `${p}% paket` + (ulMbTxt ? ` · ${ulMbTxt}` : "");
+      } else {
+        document.getElementById("stUlBytes").textContent = ulMbTxt ? `${ulMbTxt} dikirim` : "-";
+      }
+
+      const bEl = document.getElementById("stBloatBadge");
+      if (q.bufferbloat) {
+        bEl.innerHTML = `Bloat <strong class="${q.bufferbloat.tone === 'ok' ? 't-ok' : q.bufferbloat.tone === 'warn' ? 't-warn' : 't-crit'}">${esc(q.bufferbloat.grade)}</strong> · +${q.bufferbloat.delta_ms}ms`;
+      } else {
+        bEl.textContent = "Bloat -";
+      }
+
+      // Live Curves
+      renderLiveCurve("stDlCurve", "stDlPeakLive", live.dl_samples, "#38bdf8", "rgba(56,189,248,0.12)");
+      renderLiveCurve("stUlCurve", "stUlPeakLive", live.ul_samples, "#a78bfa", "rgba(167,139,250,0.12)");
+
+      // Idle vs Loaded Latency Bars
+      const idleMs = Number(live.ping_ms || 0);
+      const dlLat = live.dl_latency_ms !== null && live.dl_latency_ms !== undefined ? Number(live.dl_latency_ms) : null;
+      const ulLat = live.ul_latency_ms !== null && live.ul_latency_ms !== undefined ? Number(live.ul_latency_ms) : null;
+      const maxLat = Math.max(idleMs, dlLat || 0, ulLat || 0, 20);
+      document.getElementById("stLatIdle").textContent = live.ping_ms !== null && live.ping_ms !== undefined ? `${live.ping_ms} ms` : "- ms";
+      document.getElementById("stLatDl").textContent = dlLat !== null ? `${dlLat} ms` : "- ms";
+      document.getElementById("stLatUl").textContent = ulLat !== null ? `${ulLat} ms` : "- ms";
+      document.getElementById("stLatIdleBar").style.width = live.ping_ms ? `${Math.min(100, (idleMs / maxLat) * 100).toFixed(0)}%` : "0%";
+      document.getElementById("stLatDlBar").style.width = dlLat !== null ? `${Math.min(100, (dlLat / maxLat) * 100).toFixed(0)}%` : "0%";
+      document.getElementById("stLatUlBar").style.width = ulLat !== null ? `${Math.min(100, (ulLat / maxLat) * 100).toFixed(0)}%` : "0%";
+      document.getElementById("stMetaInfo").textContent = [live.isp, live.server_name].filter(Boolean).join(" · ") || "-";
+
+      // Quality Grades & Official Result Link
+      applyQualityCell("qStreamGrade", "qStreamNote", q.streaming);
+      applyQualityCell("qGameGrade", "qGameNote", q.gaming);
+      applyQualityCell("qCallGrade", "qCallNote", q.video_call);
+      const resLink = document.getElementById("stResultLink");
+      if (live.result_url) {
+        resLink.href = live.result_url;
+        resLink.classList.remove("hidden");
+      } else {
+        resLink.classList.add("hidden");
+      }
+
+      // History Table (skip when null during local-only test)
+      if (Array.isArray(hist)) {
+        const histKey = hist.length ? `${hist.length}:${hist[0].id}` : "0";
+        const tbody = document.getElementById("stHistoryBody");
+        if (tbody.dataset.histKey !== histKey) {
+          tbody.dataset.histKey = histKey;
+          if (!hist.length) {
+            tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center t-muted">Belum ada riwayat pengukuran.</td></tr>`;
+          } else {
+            tbody.innerHTML = hist.map(h => `<tr>
+              <td class="mono text-[12px] t-secondary whitespace-nowrap">${esc(h.ts)}</td>
+              <td class="mono font-medium t-accent whitespace-nowrap">${h.download_mbps} Mbps</td>
+              <td class="mono font-medium t-violet whitespace-nowrap">${h.upload_mbps} Mbps</td>
+              <td class="mono text-[12px] t-primary whitespace-nowrap">${h.ping_ms} ms <span class="t-muted">/ ${h.jitter_ms ?? 0}</span></td>
+              <td class="mono text-[12px] t-secondary whitespace-nowrap">${h.dl_latency_ms ?? "—"} / ${h.ul_latency_ms ?? "—"} ms</td>
+              <td class="text-[12.5px] t-secondary truncate max-w-[200px]">${esc(h.server_name || "-")}</td>
+              <td>${h.result_url ? `<a href="${esc(h.result_url)}" target="_blank" rel="noopener" class="text-[12px] t-accent hover:underline mono">Ookla ↗</a>` : `<span class="t-muted">—</span>`}</td>
+            </tr>`).join("");
+          }
+        }
+      }
+    }
+
+    let stFetchInFlight = false;
+    async function loadSpeedtestLive() {
+      if (stFetchInFlight || localTestRunning) return null;
+      stFetchInFlight = true;
+      try {
+        const res = await fetch("/api/speedtest/live");
+        const payload = await res.json();
+        renderSpeedtestLiveState(payload);
+        return payload;
+      } catch (e) {
+        return null;
+      } finally {
+        stFetchInFlight = false;
+      }
+    }
+
+    function startSpeedtestPolling() {
+      if (stPollTimer) clearInterval(stPollTimer);
+      stPollTimer = setInterval(async () => {
+        const payload = await loadSpeedtestLive();
+        if (payload && !payload.live?.running) {
+          clearInterval(stPollTimer);
+          stPollTimer = null;
+          refreshAll();
+          if (payload.live?.phase === "done") {
+            showToast(`Selesai · DL ${payload.live.download_mbps} Mbps · UL ${payload.live.upload_mbps} Mbps`);
+          } else if (payload.live?.phase === "error") {
+            showToast(payload.live.error || "Speedtest gagal");
+          }
+        }
+      }, 140);
+    }
+
+    async function startLiveSpeedtest() {
+      if (speedtestEngine === "local") {
+        await runLocalLanSpeedtest();
+        return;
+      }
+      const r = await fetch("/api/speedtest/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          engine: speedtestEngine,
+          server_id: speedtestEngine === "ookla" ? selectedServerId : null
+        })
+      });
+      if (r.ok) {
+        await loadSpeedtestLive();
+        startSpeedtestPolling();
+      }
+    }
+
+    async function triggerSpeedtest() {
+      setView("speedtest");
+      await startLiveSpeedtest();
+    }
+
+    let cachedSpeedServers = [];
+    async function openServerPicker() {
+      const dlg = document.getElementById("serverPickerDialog");
+      dlg.showModal();
+      const box = document.getElementById("serverPickerList");
+      box.innerHTML = `<div class="p-4 text-[12.5px] t-muted">Memuat daftar server Ookla terdekat...</div>`;
+      try {
+        const d = await (await fetch("/api/speedtest/servers")).json();
+        cachedSpeedServers = d.servers || [];
+        if (!cachedSpeedServers.length) {
+          box.innerHTML = `<div class="p-4 text-[12.5px] t-muted">Tidak dapat memuat daftar server. Gunakan mode Otomatis.</div>`;
+          return;
+        }
+        box.innerHTML = cachedSpeedServers.map((s, idx) => {
+          const isSel = selectedServerId === s.id;
+          return `<button type="button" onclick="selectSpeedtestServerByIdx(${idx})" class="w-full text-left px-3.5 py-2.5 bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[13px] font-medium t-primary truncate">${esc(s.name)}</div>
+              <div class="text-[11.5px] t-muted truncate">${esc(s.location)}, ${esc(s.country)} · <span class="mono">${esc(s.host)}</span></div>
+            </div>
+            ${isSel ? `<span class="tag tag-ok shrink-0">Dipilih</span>` : `<span class="text-[11px] t-muted mono shrink-0">#${s.id}</span>`}
+          </button>`;
+        }).join("");
+      } catch (e) {
+        box.innerHTML = `<div class="p-4 text-[12.5px] t-crit">Gagal memuat server Ookla.</div>`;
+      }
+    }
+
+    function selectSpeedtestServerByIdx(idx) {
+      const s = cachedSpeedServers[idx];
+      if (!s) return;
+      selectSpeedtestServer(s.id, `${s.name} (${s.location})`);
+    }
+
+    function selectSpeedtestServer(id, label) {
+      selectedServerId = id;
+      selectedServerLabel = label;
+      document.getElementById("stSelectedServer").textContent = label;
+      document.getElementById("serverPickerDialog").close();
+      showToast("Server speedtest: " + label);
+    }
+
+    async function scanDevices() {
+      document.getElementById("btnScanText").textContent = "Memindai...";
+      await fetch("/api/devices/scan", { method: "POST" });
+      setTimeout(async () => {
+        await Promise.all([loadDevices(), loadOverview()]);
+        document.getElementById("btnScanText").textContent = "Scan LAN";
+        showToast("Pemindaian LAN selesai");
+      }, 4000);
+    }
+
+    /* Diagnose Dialog */
+    async function openDiagnose() {
+      document.getElementById("diagnoseDialog").showModal();
+      await runDiagnose();
+    }
+    async function runDiagnose() {
+      const box = document.getElementById("diagSummaryBox");
+      const list = document.getElementById("diagChecksList");
+      box.className = "p-3.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border)] text-[13px] t-secondary";
+      box.textContent = "Memeriksa seluruh lapisan jaringan...";
+      list.innerHTML = "";
+      const d = await (await fetch("/api/diagnose", { method: "POST" })).json();
+      const tone = d.overall === "CRITICAL" ? "t-crit" : d.overall === "WARNING" ? "t-warn" : "t-ok";
+      box.className = `p-3.5 rounded-lg bg-[var(--bg-page)] border border-[var(--border)] text-[13px] font-medium ${tone}`;
+      box.textContent = d.summary;
+      list.innerHTML = d.checks.map(c => `
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-[var(--bg-card)]">
+          <div class="min-w-0">
+            <div class="text-[13px] font-medium t-primary">${esc(c.name)}</div>
+            <div class="text-[12px] t-secondary mt-0.5">${esc(c.detail)}</div>
+          </div>
+          <span class="tag ${c.status === "CRITICAL" ? "tag-crit" : c.status === "WARNING" ? "tag-warn" : "tag-ok"}">${esc(c.status)}</span>
+        </div>`).join("");
+    }
+
+    async function actionRefresh() {
+      const fb = document.getElementById("actionFeedback");
+      fb.classList.remove("hidden"); fb.textContent = "Menyegarkan telemetri...";
+      const d = await (await fetch("/api/action/refresh", { method: "POST" })).json();
+      fb.textContent = d.message || "Data diperbarui";
+      refreshAll();
+    }
+    async function actionRebootRouter() {
+      if (!confirm(`Yakin ingin me-restart ${appCfg.router_name}?`)) return;
+      const fb = document.getElementById("actionFeedback");
+      fb.classList.remove("hidden"); fb.textContent = "Mengirim perintah restart...";
+      const r = await fetch("/api/action/reboot-router", { method: "POST" });
+      const d = await r.json();
+      fb.textContent = r.ok ? d.message : ("Gagal: " + (d.detail || "Error"));
+    }
+    async function actionRebootOnt() {
+      if (!confirm(`Yakin ingin me-restart ${appCfg.ont_name}?`)) return;
+      const fb = document.getElementById("actionFeedback");
+      fb.classList.remove("hidden"); fb.textContent = "Mengirim perintah restart...";
+      const r = await fetch("/api/action/reboot-ont", { method: "POST" });
+      const d = await r.json();
+      fb.textContent = r.ok ? d.message : ("Gagal: " + (d.detail || "Error"));
+    }
+
+    /* Settings Dialog */
+    function setScheduledEngine(eng) {
+      const val = eng === "cloudflare" ? "cloudflare" : "ookla_fallback";
+      document.getElementById("set_sched_engine").value = val;
+      document.getElementById("schedEng_ookla_fallback").classList.toggle("active", val === "ookla_fallback");
+      document.getElementById("schedEng_cloudflare").classList.toggle("active", val === "cloudflare");
+    }
+
+    function syncSettingsToggleStates() {
+      const dOn = document.getElementById("set_discord_on").checked;
+      document.getElementById("set_discord_url").disabled = !dOn;
+      document.getElementById("set_discord_fields").classList.toggle("field-group-disabled", !dOn);
+
+      const tOn = document.getElementById("set_tg_on").checked;
+      document.getElementById("set_tg_token").disabled = !tOn;
+      document.getElementById("set_tg_chat").disabled = !tOn;
+      document.getElementById("set_tg_fields").classList.toggle("field-group-disabled", !tOn);
+    }
+
+    async function openSettings() {
+      const s = await (await fetch("/api/settings")).json();
+      document.getElementById("set_speedtest_interval").value = s.speedtest_interval_min;
+      setScheduledEngine(s.scheduled_speedtest_engine || "ookla_fallback");
+      document.getElementById("set_ping_interval").value = s.ping_interval_sec;
+      document.getElementById("set_ping_alert").value = s.ping_alert_ms;
+      document.getElementById("set_speed_drop").value = s.speed_drop_pct;
+      document.getElementById("set_plan_dl").value = s.isp_plan_dl_mbps || "";
+      document.getElementById("set_plan_ul").value = s.isp_plan_ul_mbps || "";
+      document.getElementById("set_new_dev").checked = s.alert_on_new_device === "true";
+      document.getElementById("set_svc_down").checked = s.alert_on_service_down !== "false";
+      document.getElementById("set_discord_on").checked = s.discord_enabled === "true";
+      document.getElementById("set_discord_url").value = s.discord_webhook;
+      document.getElementById("set_tg_on").checked = s.telegram_enabled === "true";
+      document.getElementById("set_tg_token").value = s.telegram_bot_token;
+      document.getElementById("set_tg_chat").value = s.telegram_chat_id;
+      syncSettingsToggleStates();
+      document.getElementById("settingsDialog").showModal();
+    }
+
+    async function saveSettings(silent) {
+      await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          speedtest_interval_min: document.getElementById("set_speedtest_interval").value,
+          scheduled_speedtest_engine: document.getElementById("set_sched_engine").value,
+          ping_interval_sec: document.getElementById("set_ping_interval").value,
+          ping_alert_ms: document.getElementById("set_ping_alert").value,
+          speed_drop_pct: document.getElementById("set_speed_drop").value,
+          isp_plan_dl_mbps: document.getElementById("set_plan_dl").value.trim(),
+          isp_plan_ul_mbps: document.getElementById("set_plan_ul").value.trim(),
+          alert_on_new_device: document.getElementById("set_new_dev").checked ? "true" : "false",
+          alert_on_service_down: document.getElementById("set_svc_down").checked ? "true" : "false",
+          discord_enabled: document.getElementById("set_discord_on").checked ? "true" : "false",
+          discord_webhook: document.getElementById("set_discord_url").value,
+          telegram_enabled: document.getElementById("set_tg_on").checked ? "true" : "false",
+          telegram_bot_token: document.getElementById("set_tg_token").value,
+          telegram_chat_id: document.getElementById("set_tg_chat").value
+        })
+      });
+      if (!silent) {
+        document.getElementById("settingsDialog").close();
+        refreshAll();
+        if (currentView === "speedtest") loadSpeedtestLive();
+        showToast("Setelan disimpan");
+      }
+    }
+
+    async function testNotification() {
+      await saveSettings(true);
+      const r = await fetch("/api/settings/test-notification", { method: "POST" });
+      if (r.ok) {
+        const d = await r.json();
+        showToast(`Terkirim · Discord: ${d.discord ? "OK" : "-"} · Telegram: ${d.telegram ? "OK" : "-"}`);
+      } else {
+        const e = await r.json();
+        showToast("Gagal: " + (e.detail || "Periksa webhook / token"));
+      }
+    }
+
+    function refreshAll() {
+      loadOverview();
+      loadCharts();
+      loadDevices();
+    }
+
+    (async () => {
+      const initialHash = (location.hash || "").replace("#", "");
+      if (VIEW_TITLES[initialHash]) setView(initialHash, true);
+      await loadConfig();
+      refreshAll();
+      setInterval(loadOverview, 10000);
+      setInterval(loadCharts, 30000);
+      setInterval(loadDevices, 30000);
+    })();
+  </script>
+</body>
+</html>

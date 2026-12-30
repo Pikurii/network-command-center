@@ -1,0 +1,14 @@
+services:
+  network-command-center:
+    build: .
+    container_name: network-command-center
+    restart: unless-stopped
+    # Host networking is recommended so ARP table & LAN discovery (nmap) can see local devices
+    # and the dashboard can reach your Router / Modem ONT on the local subnet.
+    network_mode: host
+    env_file:
+      - .env
+    environment:
+      - TZ=${TZ:-UTC}
+    volumes:
+      - ./data:/app/data
