@@ -90,7 +90,8 @@ class Database:
                     first_seen TEXT NOT NULL,
                     last_seen TEXT NOT NULL,
                     is_online INTEGER DEFAULT 1,
-                    is_known INTEGER DEFAULT 0
+                    is_known INTEGER DEFAULT 0,
+                    is_pinned INTEGER DEFAULT 0
                 )
                 """
             )
@@ -103,6 +104,7 @@ class Database:
                 ("link_rate", "INTEGER DEFAULT 0"),
                 ("down_kbps", "REAL DEFAULT 0"),
                 ("up_kbps", "REAL DEFAULT 0"),
+                ("is_pinned", "INTEGER DEFAULT 0"),
             ]:
                 if col not in existing_cols:
                     db.execute(f"ALTER TABLE devices ADD COLUMN {col} {ctype}")

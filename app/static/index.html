@@ -1262,6 +1262,7 @@
 
                 <div class="seg-group" role="tablist" aria-label="Filter koneksi perangkat">
                   <button type="button" onclick="setDevFilter('ALL')" id="df_ALL" class="seg-btn active">Semua</button>
+                  <button type="button" onclick="setDevFilter('PINNED')" id="df_PINNED" data-i18n="filter_pinned" class="seg-btn">Dipin</button>
                   <button type="button" onclick="setDevFilter('5G')" id="df_5G" class="seg-btn">5G</button>
                   <button type="button" onclick="setDevFilter('2.4G')" id="df_24G" class="seg-btn">2.4G</button>
                   <button type="button" onclick="setDevFilter('LAN')" id="df_LAN" class="seg-btn">LAN</button>
@@ -1611,7 +1612,12 @@
         search_devices: "Cari nama, IP, atau MAC",
         wol_title: "Kirim Wake-on-LAN",
         wol_sent: "Magic packet WoL dikirim ke",
-        wol_failed: "Gagal mengirim WoL"
+        wol_failed: "Gagal mengirim WoL",
+        filter_pinned: "Dipin",
+        pin_ext_add: "Pin ke Ekstensi Browser",
+        pin_ext_remove: "Lepas Pin dari Ekstensi",
+        pin_added: "Perangkat dipin ke ekstensi browser",
+        pin_removed: "Pin perangkat dilepas"
       },
       en: {
         nav_monitoring: "Monitoring",
@@ -1648,7 +1654,12 @@
         search_devices: "Search name, IP, or MAC",
         wol_title: "Send Wake-on-LAN",
         wol_sent: "WoL magic packet sent to",
-        wol_failed: "Failed to send WoL"
+        wol_failed: "Failed to send WoL",
+        filter_pinned: "Pinned",
+        pin_ext_add: "Pin to Browser Extension",
+        pin_ext_remove: "Unpin from Extension",
+        pin_added: "Device pinned to browser extension",
+        pin_removed: "Device unpinned"
       }
     };
 
@@ -2394,8 +2405,9 @@
       const q = (document.getElementById("devSearch")?.value || "").trim().toLowerCase();
       const onlineOnly = document.getElementById("devOnlineOnly")?.checked ?? true;
       const list = allDevices.filter(dev => {
-        if (onlineOnly && !dev.is_online) return false;
+        if (onlineOnly && !dev.is_online && devFilter !== "PINNED") return false;
         const ctype = normConnType(dev.connect_type);
+        if (devFilter === "PINNED" && !dev.is_pinned) return false;
         if (devFilter === "UNKNOWN" && dev.is_known) return false;
         if (devFilter === "5G" && ctype !== "5G") return false;
         if (devFilter === "2.4G" && ctype !== "2.4G") return false;
@@ -2423,11 +2435,16 @@
         const trustBtn = dev.is_known
           ? `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', false)" class="text-[12px] t-secondary hover:text-[var(--text-primary)] cursor-pointer bg-transparent border-0 p-0" title="Klik untuk ubah ke Asing">Dikenal</button>`
           : `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', true)" class="tag tag-warn cursor-pointer border-0" title="Klik untuk tandai Dikenal">Asing</button>`;
+        const pinTitle = dev.is_pinned ? t("pin_ext_remove") : t("pin_ext_add");
+        const pinBtn = `<button type="button" onclick="togglePin('${esc(dev.mac)}', ${dev.is_pinned ? "false" : "true"})" class="${dev.is_pinned ? "t-accent" : "t-muted hover:text-[var(--accent)]"} bg-transparent border-0 p-1 cursor-pointer" title="${esc(pinTitle)}" aria-label="${esc(pinTitle)} ${esc(dev.mac)}">
+          <svg class="w-3.5 h-3.5" fill="${dev.is_pinned ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+        </button>`;
         return `<tr>
           <td>
             <div class="flex items-center gap-2">
               ${dot}
               <span class="font-medium t-primary truncate max-w-[200px]">${nameHtml}</span>
+              ${pinBtn}
               <button type="button" onclick="renameDevice('${esc(dev.mac)}', '${esc(dev.custom_name || "")}')" class="t-muted hover:text-[var(--text-primary)] bg-transparent border-0 p-1 cursor-pointer" title="Ubah nama perangkat" aria-label="Ubah nama ${esc(dev.custom_name || dev.mac)}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               </button>
@@ -2463,11 +2480,16 @@
           const trustBtn = dev.is_known
             ? `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', false)" class="text-[11.5px] t-muted bg-transparent border-0 p-0 cursor-pointer">Dikenal</button>`
             : `<button type="button" onclick="toggleTrust('${esc(dev.mac)}', true)" class="tag tag-warn border-0 cursor-pointer">Asing</button>`;
+          const pinTitle = dev.is_pinned ? t("pin_ext_remove") : t("pin_ext_add");
+          const pinBtn = `<button type="button" onclick="togglePin('${esc(dev.mac)}', ${dev.is_pinned ? "false" : "true"})" class="${dev.is_pinned ? "t-accent" : "t-muted"} bg-transparent border-0 p-0.5 cursor-pointer shrink-0" title="${esc(pinTitle)}" aria-label="${esc(pinTitle)}">
+            <svg class="w-3.5 h-3.5" fill="${dev.is_pinned ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+          </button>`;
           return `<div class="p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 ${dot}
                 <span class="font-medium text-[13.5px] t-primary truncate">${nameHtml}</span>
+                ${pinBtn}
                 <button type="button" onclick="renameDevice('${esc(dev.mac)}', '${esc(dev.custom_name || "")}')" class="t-muted bg-transparent border-0 p-0.5 cursor-pointer shrink-0" aria-label="Ubah nama">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                 </button>
@@ -2497,7 +2519,7 @@
 
     function setDevFilter(f) {
       devFilter = f;
-      Object.entries({ ALL: "df_ALL", "5G": "df_5G", "2.4G": "df_24G", LAN: "df_LAN", UNKNOWN: "df_UNKNOWN" }).forEach(([k, id]) => {
+      Object.entries({ ALL: "df_ALL", PINNED: "df_PINNED", "5G": "df_5G", "2.4G": "df_24G", LAN: "df_LAN", UNKNOWN: "df_UNKNOWN" }).forEach(([k, id]) => {
         document.getElementById(id)?.classList.toggle("active", k === f);
       });
       renderDevices();
@@ -2506,6 +2528,14 @@
     function jumpToUnknownDevices() {
       setDevFilter("UNKNOWN");
       setView("devices");
+    }
+
+    async function togglePin(mac, isPinned) {
+      await fetch(`/api/devices/${encodeURIComponent(mac)}/pin`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_pinned: isPinned })
+      });
+      await loadDevices();
+      showToast(isPinned ? t("pin_added") : t("pin_removed"));
     }
 
     async function toggleTrust(mac, isKnown) {

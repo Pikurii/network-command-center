@@ -296,7 +296,7 @@ def api_charts(hours: int = 24):
 @app.get("/api/devices")
 def api_devices():
     with db.connect() as conn:
-        rows = conn.execute("SELECT * FROM devices ORDER BY is_online DESC, down_kbps DESC, ip ASC").fetchall()
+        rows = conn.execute("SELECT * FROM devices ORDER BY is_pinned DESC, is_online DESC, down_kbps DESC, ip ASC").fetchall()
     return {"devices": [dict(r) for r in rows], "is_scan_running": svc.is_scan_running}
 
 
@@ -320,6 +320,17 @@ def api_trust_device(mac: str, req: TrustDeviceReq):
     with db.connect() as conn:
         conn.execute("UPDATE devices SET is_known = ? WHERE mac = ?", (1 if req.is_known else 0, mac.upper()))
     return {"status": "ok", "is_known": req.is_known}
+
+
+class PinDeviceReq(BaseModel):
+    is_pinned: bool
+
+
+@app.post("/api/devices/{mac}/pin")
+def api_pin_device(mac: str, req: PinDeviceReq):
+    with db.connect() as conn:
+        conn.execute("UPDATE devices SET is_pinned = ? WHERE mac = ?", (1 if req.is_pinned else 0, mac.upper()))
+    return {"status": "ok", "is_pinned": req.is_pinned}
 
 
 @app.post("/api/devices/{mac}/wol")
@@ -651,7 +662,7 @@ def api_summary():
         ls = conn.execute("SELECT * FROM speedtests ORDER BY id DESC LIMIT 1").fetchone()
         up = db.compute_uptime_24h(conn)
         dev = conn.execute(
-            "SELECT SUM(is_online) as online_cnt, SUM(CASE WHEN is_online=1 AND is_known=0 THEN 1 ELSE 0 END) as unk_cnt FROM devices"
+            "SELECT SUM(is_online) as online_cnt, SUM(CASE WHEN is_online=1 AND is_known=0 THEN 1 ELSE 0 END) as unk_cnt, SUM(CASE WHEN is_pinned=1 THEN 1 ELSE 0 END) as pinned_cnt FROM devices"
         ).fetchone()
         mons = conn.execute("SELECT last_status FROM monitors").fetchall()
     ont = svc.live_telemetry.get("ont", {})
@@ -676,6 +687,7 @@ def api_summary():
         "speedtest_ping_ms": ls["ping_ms"] if ls else None,
         "devices_online": int((dev["online_cnt"] or 0) if dev else 0),
         "devices_unknown": int((dev["unk_cnt"] or 0) if dev else 0),
+        "devices_pinned": int((dev["pinned_cnt"] or 0) if dev else 0),
         "wan_down_mbps": round((float(rtr.get("wan_down_kbps", 0) or 0) * 8) / 1000, 2) if rtr.get("connected") else None,
         "wan_up_mbps": round((float(rtr.get("wan_up_kbps", 0) or 0) * 8) / 1000, 2) if rtr.get("connected") else None,
         "ont_rx_dbm": float(ont["rx_power"]) if ont.get("connected") and ont.get("rx_power") is not None else None,
