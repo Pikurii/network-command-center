@@ -17,6 +17,7 @@ class TendaAxAdapter(RouterAdapter):
 
     driver_id = "tenda_ax"
     supports_blacklist = True
+    supports_qos = True
     AES_IV_HEX = b"EU5H62G9ICGRNI43".hex()
 
     def __init__(self, ip: str, username: str, password: str, data_dir: str, model_fallback: str = "Tenda AX"):
@@ -105,7 +106,7 @@ class TendaAxAdapter(RouterAdapter):
                 if not self.session["stok"] and not self._login(c):
                     return {"enabled": True, "connected": False, "driver": self.driver_id}
 
-                mods = "wanStatus,wifiBasicCfg,deviceList,macFilter"
+                mods = "wanStatus,wifiBasicCfg,deviceList,macFilter,devQosManage"
                 g = c.get(f"http://{self.ip}/;stok={self.session['stok']}/goform/getModules?modules={mods}")
                 if g.status_code != 200 or not g.text.strip().startswith("{"):
                     if not self._login(c):
@@ -124,6 +125,19 @@ class TendaAxAdapter(RouterAdapter):
                 wifi = data.get("wifiBasicCfg", {})
                 dev_list = data.get("deviceList", [])
                 mf = data.get("macFilter", {}) if isinstance(data.get("macFilter"), dict) else {}
+                qos_raw = data.get("devQosManage")
+                qos_map: Dict[str, Tuple[int, int]] = {}
+                if isinstance(qos_raw, dict) and isinstance(qos_raw.get("devList"), list):
+                    for q in qos_raw["devList"]:
+                        qm = (q.get("mac") or "").strip().upper()
+                        if qm:
+                            qos_map[qm] = (int(float(q.get("downLimit", 0) or 0)), int(float(q.get("upLimit", 0) or 0)))
+                elif isinstance(qos_raw, list):
+                    for q in qos_raw:
+                        if isinstance(q, dict):
+                            qm = (q.get("mac") or "").strip().upper()
+                            if qm:
+                                qos_map[qm] = (int(float(q.get("downLimit", 0) or 0)), int(float(q.get("upLimit", 0) or 0)))
                 clients = dev_list[0].get("onlineList", []) if (dev_list and isinstance(dev_list, list)) else []
                 raw_bl = mf.get("blackList") if isinstance(mf.get("blackList"), list) else []
                 blacklist = [
@@ -142,6 +156,10 @@ class TendaAxAdapter(RouterAdapter):
                         continue
                     raw_ct = (cl.get("connectType") or "LAN").strip()
                     ctype = "LAN" if raw_ct.lower() in ("wire", "wired", "eth", "ethernet", "") else raw_ct
+                    q_dl, q_ul = qos_map.get(mac, (0, 0))
+                    if cl.get("controlEn"):
+                        q_dl = int(float(cl.get("downLimit", q_dl) or 0))
+                        q_ul = int(float(cl.get("upLimit", q_ul) or 0))
                     normalized_clients.append({
                         "mac": mac,
                         "ip": cl.get("ip", ""),
@@ -152,6 +170,8 @@ class TendaAxAdapter(RouterAdapter):
                         "link_rate": int(cl.get("deviceRate", 0) or 0),
                         "down_kbps": float(cl.get("downSpeed", 0) or 0),
                         "up_kbps": float(cl.get("upSpeed", 0) or 0),
+                        "down_limit_kbps": q_dl,
+                        "up_limit_kbps": q_ul,
                     })
 
                 return {
@@ -167,13 +187,16 @@ class TendaAxAdapter(RouterAdapter):
                         "enabled": bool(wifi.get("wifiEn", False)),
                         "ssid": wifi.get("wifiSSID", "-"),
                         "mac": wifi.get("wifiMac", "-"),
+                        "password": wifi.get("wifiPwd", ""),
                     },
                     "wifi_5g": {
                         "enabled": bool(wifi.get("wifiEn_5g", False)),
                         "ssid": wifi.get("wifiSSID_5g", "-"),
                         "mac": wifi.get("wifiMac_5g", "-"),
+                        "password": wifi.get("wifiPwd_5g", "") or wifi.get("wifiPwd", ""),
                     },
                     "clients": normalized_clients,
+                    "qos_limits": qos_map,
                     "blacklist": blacklist,
                     "mac_filter_enabled": bool(mf.get("macFilterEn", False)),
                     "mac_filter_mode": (mf.get("curFilterMode") or "deny").lower(),
@@ -279,6 +302,66 @@ class TendaAxAdapter(RouterAdapter):
                 return True, msg, normalized
         except Exception as e:
             return False, f"Gagal mengubah blacklist router: {e}", []
+        finally:
+            self.lock.release()
+
+    def set_qos_limit(self, mac: str, hostname: str, down_kbps: int, up_kbps: int) -> Tuple[bool, str]:
+        if not self.password:
+            return False, "Password router belum dikonfigurasi di .env."
+        target_mac = (mac or "").strip().upper()
+        if not target_mac:
+            return False, "Alamat MAC tidak valid."
+        dl = max(0, int(down_kbps or 0))
+        ul = max(0, int(up_kbps or 0))
+        if not self.lock.acquire(timeout=8):
+            return False, "Router sedang sibuk, coba lagi sebentar."
+        try:
+            with httpx.Client(timeout=8) as c:
+                if not self.session["stok"] and not self._login(c):
+                    return False, "Gagal login ke Router Tenda."
+
+                # Refresh token check
+                g = c.get(f"http://{self.ip}/;stok={self.session['stok']}/goform/getModules?modules=devQosManage")
+                if g.status_code != 200 or not g.text.strip().startswith("{"):
+                    if not self._login(c):
+                        return False, "Sesi Router Tenda kedaluwarsa."
+
+                dev_entry = {
+                    "mac": target_mac.lower(),
+                    "hostname": (hostname or target_mac).strip()[:32],
+                    "downLimit": str(dl),
+                    "upLimit": str(ul),
+                }
+                if dl == 0 and ul == 0:
+                    payload = {"devQosManage": {"action": "delete", "devList": [dev_entry]}}
+                else:
+                    payload = {"devQosManage": {"action": "update", "devList": [dev_entry]}}
+
+                enc = self._aes_encrypt(json.dumps(payload, separators=(",", ":")), self.session["sign"])
+                r = c.post(
+                    f"http://{self.ip}/;stok={self.session['stok']}/goform/setModules?modules=devQosManage",
+                    json={"data": enc},
+                )
+                if r.status_code != 200:
+                    return False, f"Router menolak aturan QoS (HTTP {r.status_code})."
+
+                resp_text = r.text.strip()
+                if resp_text.startswith("{"):
+                    rj = r.json()
+                    if "data" in rj:
+                        dec = self._aes_decrypt(rj["data"], self.session["sign"])
+                        if dec.strip().startswith("{"):
+                            dj = json.loads(dec)
+                            if dj.get("errCode") == 7:
+                                return False, "Batas maksimum aturan QoS di router telah tercapai."
+                            if dj.get("errCode") not in (None, 0, "0"):
+                                return False, f"Router mengembalikan error code {dj.get('errCode')}."
+
+                if dl == 0 and ul == 0:
+                    return True, f"Limit kecepatan untuk {hostname or target_mac} dihapus (unlimited)."
+                return True, f"Limit kecepatan {hostname or target_mac} diatur: DL {dl} KB/s, UL {ul} KB/s."
+        except Exception as e:
+            return False, f"Gagal mengatur limit kecepatan: {e}"
         finally:
             self.lock.release()
 

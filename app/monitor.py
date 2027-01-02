@@ -12,6 +12,7 @@ from typing import Dict, List, Optional, Tuple
 import httpx
 
 from app.adapters import create_ont_adapter, create_router_adapter
+from app.adapters.dns_adguard import AdGuardAdapter
 from app.config import AppConfig
 from app.db import Database, now_iso
 
@@ -22,6 +23,8 @@ class NetworkMonitorService:
         self.db = db
         self.router_adapter = create_router_adapter(cfg)
         self.ont_adapter = create_ont_adapter(cfg)
+        self.adguard_adapter = AdGuardAdapter(cfg.adguard_url, cfg.adguard_user, cfg.adguard_pass)
+        self._last_router_poll_ts = 0.0
 
         self.start_ts = time.time()
         self.speedtest_lock = threading.Lock()
@@ -232,35 +235,63 @@ class NetworkMonitorService:
             self.live_telemetry["router"] = res
 
             ts = now_iso()
+            today_str = ts[:10]
+            now_mono = time.time()
+            dt = min(30.0, max(1.0, now_mono - self._last_router_poll_ts)) if self._last_router_poll_ts > 0 else float(self.cfg.telemetry_poll_sec)
+            self._last_router_poll_ts = now_mono
+
             clients = res.get("clients", [])
+            qos_map = res.get("qos_limits") if isinstance(res.get("qos_limits"), dict) else {}
             with self.db.connect() as db:
                 for cl in clients:
                     mac = cl["mac"]
-                    existing = db.execute("SELECT mac FROM devices WHERE mac = ?", (mac,)).fetchone()
+                    dl_add = int(max(0.0, float(cl.get("down_kbps", 0) or 0)) * 1024 * dt)
+                    ul_add = int(max(0.0, float(cl.get("up_kbps", 0) or 0)) * 1024 * dt)
+                    q_dl = int(cl.get("down_limit_kbps", 0) or 0)
+                    q_ul = int(cl.get("up_limit_kbps", 0) or 0)
+                    existing = db.execute(
+                        "SELECT mac, usage_date, daily_dl_bytes, daily_ul_bytes, total_dl_bytes, total_ul_bytes FROM devices WHERE mac = ?",
+                        (mac,),
+                    ).fetchone()
                     if existing:
+                        same_day = (existing["usage_date"] or "") == today_str
+                        new_d_dl = (int(existing["daily_dl_bytes"] or 0) if same_day else 0) + dl_add
+                        new_d_ul = (int(existing["daily_ul_bytes"] or 0) if same_day else 0) + ul_add
+                        new_t_dl = int(existing["total_dl_bytes"] or 0) + dl_add
+                        new_t_ul = int(existing["total_ul_bytes"] or 0) + ul_add
                         db.execute(
                             """
                             UPDATE devices
                             SET ip=?, hostname=?, vendor=?, connect_type=?, rssi=?, link_rate=?,
-                                down_kbps=?, up_kbps=?, last_seen=?, is_online=1
+                                down_kbps=?, up_kbps=?, down_limit_kbps=?, up_limit_kbps=?,
+                                daily_dl_bytes=?, daily_ul_bytes=?, total_dl_bytes=?, total_ul_bytes=?,
+                                usage_date=?, last_seen=?, is_online=1
                             WHERE mac=?
                             """,
                             (
                                 cl["ip"], cl["hostname"], cl["vendor"], cl["connect_type"],
-                                cl["rssi"], cl["link_rate"], cl["down_kbps"], cl["up_kbps"], ts, mac,
+                                cl["rssi"], cl["link_rate"], cl["down_kbps"], cl["up_kbps"],
+                                q_dl, q_ul, new_d_dl, new_d_ul, new_t_dl, new_t_ul, today_str, ts, mac,
                             ),
                         )
                     else:
                         new_known = 0 if self.initial_scan_done else 1
                         db.execute(
                             """
-                            INSERT INTO devices (mac, ip, hostname, vendor, custom_name, connect_type, rssi, link_rate, down_kbps, up_kbps, first_seen, last_seen, is_online, is_known)
-                            VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                            INSERT INTO devices (mac, ip, hostname, vendor, custom_name, connect_type, rssi, link_rate, down_kbps, up_kbps, down_limit_kbps, up_limit_kbps, daily_dl_bytes, daily_ul_bytes, total_dl_bytes, total_ul_bytes, usage_date, first_seen, last_seen, is_online, is_known)
+                            VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                             """,
                             (
                                 mac, cl["ip"], cl["hostname"], cl["vendor"], cl["connect_type"],
-                                cl["rssi"], cl["link_rate"], cl["down_kbps"], cl["up_kbps"], ts, ts, new_known,
+                                cl["rssi"], cl["link_rate"], cl["down_kbps"], cl["up_kbps"],
+                                q_dl, q_ul, dl_add, ul_add, dl_add, ul_add, today_str, ts, ts, new_known,
                             ),
+                        )
+                if qos_map:
+                    for qm, (qdl, qul) in qos_map.items():
+                        db.execute(
+                            "UPDATE devices SET down_limit_kbps=?, up_limit_kbps=? WHERE mac=?",
+                            (int(qdl), int(qul), qm),
                         )
         else:
             self.live_telemetry["router"]["connected"] = False
@@ -1367,4 +1398,26 @@ class NetworkMonitorService:
                 f"{hostname} ({clean_mac}) {'dimasukkan ke blacklist router' if blocked else 'dihapus dari blacklist router'}.",
                 cooldown_sec=0,
             )
+        return ok, msg
+
+    def set_device_qos_sync(self, mac: str, down_kbps: int, up_kbps: int) -> Tuple[bool, str]:
+        if not getattr(self.router_adapter, "supports_qos", False):
+            return False, "Router driver aktif belum mendukung fitur limit kecepatan (QoS)."
+        clean_mac = (mac or "").strip().upper()
+        if not re.match(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$", clean_mac):
+            return False, "Format alamat MAC tidak valid."
+        dl = max(0, min(1_000_000, int(down_kbps or 0)))
+        ul = max(0, min(1_000_000, int(up_kbps or 0)))
+        hostname = clean_mac
+        with self.db.connect() as db:
+            row = db.execute("SELECT custom_name, hostname FROM devices WHERE mac = ?", (clean_mac,)).fetchone()
+            if row:
+                hostname = (row["custom_name"] or row["hostname"] or clean_mac).strip()
+        ok, msg = self.router_adapter.set_qos_limit(clean_mac, hostname, dl, ul)
+        if ok:
+            with self.db.connect() as db:
+                db.execute(
+                    "UPDATE devices SET down_limit_kbps = ?, up_limit_kbps = ? WHERE mac = ?",
+                    (dl, ul, clean_mac),
+                )
         return ok, msg

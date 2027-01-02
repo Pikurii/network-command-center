@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
-  <meta id="metaThemeColor" name="theme-color" content="#141415" />
+  <meta id="metaThemeColor" name="theme-color" content="#090c12" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -15,9 +15,10 @@
   <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/static/qr.js"></script>
   <script>
     (function () {
       try {
@@ -33,63 +34,80 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg-sidebar: #0f0f10;
-      --bg-page: #141415;
-      --bg-card: #19191b;
-      --bg-raised: #222225;
-      --bg-hover: rgba(237, 237, 237, 0.04);
-      --border: rgba(237, 237, 237, 0.08);
-      --border-strong: rgba(237, 237, 237, 0.14);
-      --text-primary: #ededed;
-      --text-secondary: #a1a1a6;
-      --text-muted: #787880;
+      --canvas-bg: #090c12;
+      --bg-sidebar: rgba(15, 22, 36, 0.78);
+      --bg-page: rgba(15, 22, 36, 0.56);
+      --bg-card: rgba(20, 26, 38, 0.70);
+      --bg-card-strong: rgba(22, 29, 44, 0.90);
+      --bg-raised: rgba(255, 255, 255, 0.06);
+      --bg-inset: rgba(255, 255, 255, 0.035);
+      --bg-hover: rgba(255, 255, 255, 0.055);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.075);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
       --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.12);
-      --btn-primary-bg: #ededed;
-      --btn-primary-text: #0f0f10;
-      --btn-primary-hover: #ffffff;
-      --ok: #4cc38a;
-      --ok-soft: rgba(76, 195, 138, 0.12);
-      --warn: #e5a93c;
-      --warn-soft: rgba(229, 169, 60, 0.12);
-      --crit: #e5484d;
-      --crit-soft: rgba(229, 72, 77, 0.13);
+      --accent-soft: rgba(14, 165, 233, 0.15);
+      --accent-border: rgba(56, 189, 248, 0.30);
+      --btn-primary-bg: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+      --btn-primary-text: #ffffff;
+      --btn-primary-hover: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+      --ok: #34d399;
+      --ok-soft: rgba(16, 185, 129, 0.15);
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --crit: #fb7185;
+      --crit-soft: rgba(244, 63, 94, 0.15);
       --violet: #a78bfa;
-      --sb-thumb: rgba(237, 237, 237, 0.18);
+      --violet-soft: rgba(139, 92, 246, 0.15);
+      --sb-thumb: rgba(148, 163, 184, 0.25);
       --sb-track: transparent;
-      --shadow-card: none;
-      --shadow-dialog: 0 24px 48px rgba(0, 0, 0, 0.55);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 36px -14px rgba(0, 0, 0, 0.65);
+      --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.45), 0 20px 44px -14px rgba(0, 0, 0, 0.78);
+      --shadow-nav: 0 10px 30px -8px rgba(0, 0, 0, 0.60), 0 1px 3px rgba(0, 0, 0, 0.40);
+      --shadow-dialog: 0 28px 64px -12px rgba(0, 0, 0, 0.75);
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      accent-color: var(--accent);
     }
 
     html[data-theme="light"] {
       color-scheme: light;
-      --bg-sidebar: #f4f4f5;
-      --bg-page: #fafafa;
-      --bg-card: #ffffff;
-      --bg-raised: #f1f1f3;
-      --bg-hover: rgba(23, 23, 23, 0.035);
-      --border: rgba(23, 23, 23, 0.08);
-      --border-strong: rgba(23, 23, 23, 0.15);
-      --text-primary: #171717;
-      --text-secondary: #525252;
-      --text-muted: #737373;
+      --canvas-bg: #eef2f7;
+      --bg-sidebar: rgba(255, 255, 255, 0.80);
+      --bg-page: rgba(241, 245, 249, 0.72);
+      --bg-card: rgba(255, 255, 255, 0.76);
+      --bg-card-strong: rgba(255, 255, 255, 0.94);
+      --bg-raised: rgba(15, 23, 42, 0.05);
+      --bg-inset: rgba(255, 255, 255, 0.56);
+      --bg-hover: rgba(15, 23, 42, 0.04);
+      --border: rgba(15, 23, 42, 0.085);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.92);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
       --accent: #0284c7;
-      --accent-soft: rgba(2, 132, 199, 0.10);
-      --btn-primary-bg: #171717;
+      --accent-soft: rgba(14, 165, 233, 0.12);
+      --accent-border: rgba(2, 132, 199, 0.28);
+      --btn-primary-bg: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
       --btn-primary-text: #ffffff;
-      --btn-primary-hover: #2c2c2e;
-      --ok: #16a34a;
-      --ok-soft: rgba(22, 163, 74, 0.10);
-      --warn: #b45309;
-      --warn-soft: rgba(217, 119, 6, 0.11);
-      --crit: #dc2626;
-      --crit-soft: rgba(220, 38, 38, 0.10);
+      --btn-primary-hover: linear-gradient(135deg, #0369a1 0%, #4338ca 100%);
+      --ok: #059669;
+      --ok-soft: rgba(16, 185, 129, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(245, 158, 11, 0.13);
+      --crit: #e11d48;
+      --crit-soft: rgba(225, 29, 72, 0.11);
       --violet: #7c3aed;
-      --sb-thumb: rgba(23, 23, 23, 0.22);
+      --violet-soft: rgba(124, 58, 237, 0.11);
+      --sb-thumb: rgba(100, 116, 139, 0.28);
       --sb-track: transparent;
-      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
-      --shadow-dialog: 0 20px 44px rgba(0, 0, 0, 0.14);
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -12px rgba(15, 23, 42, 0.12);
+      --shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.06), 0 18px 38px -14px rgba(15, 23, 42, 0.16);
+      --shadow-nav: 0 6px 24px -6px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-dialog: 0 24px 56px -12px rgba(15, 23, 42, 0.24);
     }
 
     *, *::before, *::after {
@@ -108,13 +126,29 @@
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg-page);
+      min-height: 100%;
+      overflow-x: clip;
+      background-color: var(--canvas-bg);
+      background-image:
+        radial-gradient(at 12% 10%, rgba(14, 165, 233, 0.14) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(99, 102, 241, 0.15) 0px, transparent 48%),
+        radial-gradient(at 76% 88%, rgba(16, 185, 129, 0.09) 0px, transparent 50%),
+        radial-gradient(at 16% 85%, rgba(59, 130, 246, 0.08) 0px, transparent 45%);
+      background-attachment: fixed;
       color: var(--text-primary);
-      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
       font-size: 14px;
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    html[data-theme="light"], html[data-theme="light"] body {
+      background-image:
+        radial-gradient(at 10% 8%, rgba(56, 189, 248, 0.16) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(99, 102, 241, 0.13) 0px, transparent 46%),
+        radial-gradient(at 72% 88%, rgba(16, 185, 129, 0.11) 0px, transparent 50%),
+        radial-gradient(at 18% 85%, rgba(244, 114, 182, 0.09) 0px, transparent 45%);
     }
 
     .mono {
@@ -126,7 +160,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* App Shell Layout */
+    /* Floating Glass App Shell */
     .app-shell {
       display: flex;
       min-height: 100vh;
@@ -134,16 +168,22 @@
     }
 
     .sidebar {
-      width: 244px;
+      width: 256px;
       flex-shrink: 0;
+      margin: 14px 0 14px 14px;
+      height: calc(100vh - 28px);
+      border-radius: 20px;
       background: var(--bg-sidebar);
-      border-right: 1px solid var(--border);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 0 var(--glass-highlight), var(--shadow-nav);
       display: flex;
       flex-direction: column;
       position: sticky;
-      top: 0;
-      height: 100vh;
+      top: 14px;
       z-index: 40;
+      overflow: hidden;
       transition: transform 220ms var(--ease);
     }
 
@@ -152,32 +192,37 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      background: var(--bg-page);
+      background: transparent;
     }
 
     .topbar {
-      height: 56px;
+      min-height: 62px;
       flex-shrink: 0;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-page);
+      margin: 14px 20px 0 20px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--bg-sidebar);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: inset 0 1px 0 0 var(--glass-highlight), var(--shadow-nav);
       position: sticky;
-      top: 0;
+      top: 14px;
       z-index: 30;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 24px;
-      gap: 16px;
+      padding: 8px 18px;
+      gap: 14px;
     }
 
     .content-wrap {
       width: 100%;
       max-width: 1520px;
       margin: 0 auto;
-      padding: 24px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
     /* Mobile Sidebar Drawer */
@@ -185,7 +230,8 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.52);
+      background: rgba(5, 8, 16, 0.56);
+      backdrop-filter: blur(4px);
       z-index: 35;
     }
 
@@ -195,20 +241,56 @@
         left: 0;
         top: 0;
         bottom: 0;
+        margin: 0;
+        height: 100vh;
+        border-radius: 0 20px 20px 0;
         transform: translateX(-100%);
       }
       .sidebar.open { transform: translateX(0); }
       .sidebar-backdrop.open { display: block; }
-      .topbar { padding: 0 16px; }
-      .content-wrap { padding: 16px; gap: 16px; }
+      .topbar { margin: 10px 12px 0 12px; top: 10px; padding: 8px 12px; border-radius: 16px; }
+      .content-wrap { padding: 14px 12px 24px; gap: 14px; }
     }
 
-    /* Surfaces & Cards (One border level only — no border inside border) */
+    /* Frosted Glass Panels & Inset Sub-Tiles */
     .panel {
       background: var(--bg-card);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: var(--shadow-card);
+      border-radius: 18px;
+      box-shadow: inset 0 1px 0 0 var(--glass-highlight), var(--shadow-card);
+      transition: box-shadow 200ms var(--ease), border-color 200ms var(--ease), background-color 200ms var(--ease);
+    }
+    .panel:hover {
+      border-color: var(--border-strong);
+    }
+
+    .glass-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+    }
+
+    .icon-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+    .icon-badge svg { width: 17px; height: 17px; stroke-width: 1.8; }
+    .icon-sky { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .icon-ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(16, 185, 129, 0.25); }
+    .icon-violet { background: var(--violet-soft); color: var(--violet); border-color: rgba(139, 92, 246, 0.25); }
+    .icon-warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(245, 158, 11, 0.25); }
+    .icon-brand {
+      background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 16px -4px rgba(14, 165, 233, 0.45);
     }
 
     .hairline-b { border-bottom: 1px solid var(--border); }
@@ -225,14 +307,14 @@
     .t-warn { color: var(--warn); }
     .t-crit { color: var(--crit); }
 
-    /* Navigation Items */
+    /* Navigation Items (Crisp Pill Active State) */
     .nav-item {
       display: flex;
       align-items: center;
       gap: 10px;
-      height: 36px;
+      height: 38px;
       padding: 0 12px;
-      border-radius: 8px;
+      border-radius: 12px;
       color: var(--text-secondary);
       font-size: 13.5px;
       font-weight: 500;
@@ -242,80 +324,86 @@
       width: 100%;
       text-align: left;
       cursor: pointer;
-      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+      transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
     }
     .nav-item:hover {
       background: var(--bg-hover);
       color: var(--text-primary);
     }
     .nav-item.active {
-      background: var(--bg-raised);
-      color: var(--text-primary);
-      border-color: var(--border);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    }
-    html[data-theme="light"] .nav-item.active {
-      background: #ffffff;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .nav-item svg {
       width: 16px;
       height: 16px;
       flex-shrink: 0;
-      stroke-width: 1.65;
+      stroke-width: 1.75;
       color: var(--text-muted);
-      transition: color 140ms var(--ease);
+      transition: color 150ms var(--ease);
     }
-    .nav-item.active svg, .nav-item:hover svg {
-      color: var(--text-primary);
-    }
+    .nav-item:hover svg { color: var(--text-primary); }
+    .nav-item.active svg { color: var(--accent); }
     .nav-count {
       margin-left: auto;
       font-size: 11px;
-      color: var(--text-muted);
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-raised);
+      color: var(--text-secondary);
       font-family: "JetBrains Mono", monospace;
     }
+    .nav-item.active .nav-count {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
 
-    /* Buttons (Quiet chrome: 1 primary action + calm secondary buttons) */
+    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 34px;
-      padding: 0 12px;
-      border-radius: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 11px;
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       border: 1px solid transparent;
       white-space: nowrap;
-      transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+      transition: background 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), transform 120ms var(--ease), box-shadow 150ms var(--ease);
     }
-    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn:focus-visible, .nav-item:focus-visible, .seg-btn:focus-visible, .field:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
-    .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+    .btn-sm { height: 31px; padding: 0 11px; font-size: 12px; border-radius: 9px; }
 
     .btn-primary {
       background: var(--btn-primary-bg);
       color: var(--btn-primary-text);
+      box-shadow: 0 6px 18px -6px rgba(14, 165, 233, 0.55);
     }
-    .btn-primary:hover:not(:disabled) { background: var(--btn-primary-hover); }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--btn-primary-hover);
+      box-shadow: 0 8px 22px -6px rgba(14, 165, 233, 0.65);
+    }
 
     .btn-secondary {
-      background: var(--bg-raised);
+      background: var(--bg-inset);
       border-color: var(--border);
       color: var(--text-primary);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: inset 0 1px 0 var(--glass-highlight);
     }
     .btn-secondary:hover:not(:disabled) {
-      border-color: var(--border-strong);
-      background: var(--bg-card);
+      border-color: var(--accent-border);
+      background: var(--bg-hover);
     }
 
     .btn-ghost {
@@ -336,23 +424,55 @@
     }
     .btn-danger-ghost:hover:not(:disabled) {
       background: var(--crit-soft);
-      border-color: rgba(229, 72, 77, 0.35);
+      border-color: rgba(244, 63, 94, 0.35);
     }
 
-    /* Segmented Control (Replaces pill clusters & ugly native <select>) */
+    /* Search Pill in Topbar */
+    .cmd-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      min-width: 210px;
+      justify-content: space-between;
+      transition: border-color 150ms var(--ease), color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+    .cmd-trigger:hover {
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+    .kbd-pill {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    /* Segmented Control */
     .seg-group {
       display: inline-flex;
       align-items: center;
-      background: var(--bg-page);
+      background: var(--bg-inset);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 2px;
+      border-radius: 11px;
+      padding: 3px;
       gap: 2px;
     }
     .seg-btn {
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 6px;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 8px;
       border: none;
       background: transparent;
       color: var(--text-secondary);
@@ -360,26 +480,27 @@
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
-      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), box-shadow 140ms var(--ease);
     }
     .seg-btn:hover { color: var(--text-primary); }
     .seg-btn.active {
-      background: var(--bg-raised);
-      color: var(--text-primary);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
     html[data-theme="light"] .seg-btn.active {
       background: #ffffff;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
 
     /* Form Inputs */
     .field {
       width: 100%;
-      height: 36px;
+      height: 38px;
       padding: 0 12px;
-      border-radius: 8px;
-      background: var(--bg-page);
+      border-radius: 11px;
+      background: var(--bg-inset);
       border: 1px solid var(--border);
       color: var(--text-primary);
       font-size: 13px;
@@ -391,13 +512,13 @@
     .field:disabled { opacity: 0.45; cursor: not-allowed; }
     .field-group-disabled { opacity: 0.48; transition: opacity 150ms var(--ease); }
 
-    /* Custom Matte Toggle Switch (Eliminates ugly native white Windows checkboxes) */
+    /* Custom Toggle Switch */
     .ui-switch {
       appearance: none;
       -webkit-appearance: none;
       position: relative;
-      width: 34px;
-      height: 20px;
+      width: 38px;
+      height: 22px;
       border-radius: 999px;
       background: var(--bg-raised);
       border: 1px solid var(--border-strong);
@@ -411,8 +532,8 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 14px;
-      height: 14px;
+      width: 16px;
+      height: 16px;
       border-radius: 999px;
       background: var(--text-secondary);
       transition: transform 160ms var(--ease), background-color 160ms var(--ease);
@@ -422,7 +543,7 @@
       border-color: var(--ok);
     }
     .ui-switch:checked::after {
-      transform: translateX(14px);
+      transform: translateX(16px);
       background: #ffffff;
     }
     .ui-switch:focus-visible {
@@ -438,7 +559,7 @@
       display: inline-block;
       flex-shrink: 0;
     }
-    .dot-ok { background: var(--ok); }
+    .dot-ok { background: var(--ok); box-shadow: 0 0 8px rgba(52, 211, 153, 0.45); }
     .dot-warn { background: var(--warn); }
     .dot-crit { background: var(--crit); }
     .dot-muted { background: var(--text-muted); opacity: 0.5; }
@@ -447,28 +568,29 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 2px 8px;
-      border-radius: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
       font-size: 11.5px;
       font-weight: 500;
       white-space: nowrap;
-      line-height: 1.4;
+      line-height: 1.45;
     }
     .tag-neutral { background: var(--bg-raised); color: var(--text-secondary); }
     .tag-ok { background: var(--ok-soft); color: var(--ok); }
     .tag-warn { background: var(--warn-soft); color: var(--warn); }
     .tag-crit { background: var(--crit-soft); color: var(--crit); }
     .tag-accent { background: var(--accent-soft); color: var(--accent); }
+    .tag-violet { background: var(--violet-soft); color: var(--violet); }
 
     /* Uptime 24h Heartbeat Strip */
     .sla-bar {
       display: grid;
       grid-template-columns: repeat(24, minmax(0, 1fr));
-      gap: 4px;
+      gap: 5px;
     }
     .sla-seg {
-      height: 24px;
-      border-radius: 4px;
+      height: 26px;
+      border-radius: 6px;
       transition: transform 120ms var(--ease), opacity 120ms var(--ease);
     }
     .sla-seg:hover { transform: scaleY(1.16); opacity: 0.92; }
@@ -565,21 +687,23 @@
     dialog.modal-dialog {
       padding: 0;
       border: 1px solid var(--border-strong);
-      border-radius: 14px;
-      background: var(--bg-card);
+      border-radius: 20px;
+      background: var(--bg-card-strong);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
       color: var(--text-primary);
-      box-shadow: var(--shadow-dialog);
-      width: min(520px, calc(100vw - 32px));
+      box-shadow: inset 0 1px 0 0 var(--glass-highlight), var(--shadow-dialog);
+      width: min(560px, calc(100vw - 28px));
       max-height: calc(100vh - 48px);
       overflow: hidden;
     }
-    dialog.modal-dialog.modal-sm { width: min(440px, calc(100vw - 32px)); }
+    dialog.modal-dialog.modal-sm { width: min(440px, calc(100vw - 28px)); }
     dialog.modal-dialog:modal {
       overscroll-behavior: contain;
     }
     dialog.modal-dialog::backdrop {
-      background: rgba(0, 0, 0, 0.62);
-      backdrop-filter: blur(4px);
+      background: rgba(5, 8, 16, 0.62);
+      backdrop-filter: blur(6px);
       overflow: hidden;
       overscroll-behavior: contain;
     }
@@ -590,7 +714,7 @@
 
     /* View Visibility */
     .view-section { display: none; }
-    .view-section.active { display: flex; flex-direction: column; gap: 20px; }
+    .view-section.active { display: flex; flex-direction: column; gap: 18px; }
 
     /* Speedtest Arc Gauge (Driven at 60fps by requestAnimationFrame — no fighting CSS transitions) */
     .st-gauge-wrap {
@@ -650,16 +774,18 @@
   <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
 
   <div class="app-shell">
-    <!-- Left Navigation Sidebar -->
+    <!-- Left Floating Glass Sidebar -->
     <aside id="sidebar" class="sidebar" aria-label="Navigasi utama">
-      <div class="px-4 h-14 flex items-center justify-between gap-2 hairline-b shrink-0">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <svg class="w-5 h-5 t-accent shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-          </svg>
+      <div class="px-4 py-4 flex items-center justify-between gap-2 hairline-b shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="icon-badge icon-brand">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+            </svg>
+          </div>
           <div class="min-w-0">
-            <div id="appTitle" class="text-[14px] font-semibold t-primary truncate leading-tight">Network Command Center</div>
-            <div id="appSubtitle" class="text-[11.5px] t-muted truncate leading-tight mt-0.5">Homelab</div>
+            <div id="appTitle" class="text-[14.5px] font-semibold t-primary truncate leading-tight">Network Command Center</div>
+            <div id="appSubtitle" class="text-[11.5px] t-muted truncate leading-tight mt-0.5 mono">Homelab</div>
           </div>
         </div>
         <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden btn btn-sm btn-ghost px-1.5 shrink-0" aria-label="Tutup menu navigasi">
@@ -668,8 +794,8 @@
       </div>
 
       <!-- Live Network Status Summary inside Sidebar -->
-      <div class="px-3 pt-3 pb-2">
-        <button type="button" onclick="openDiagnose()" class="w-full text-left px-3 py-2.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border)] hover:border-[var(--border-strong)] transition-colors">
+      <div class="px-3 pt-3 pb-1">
+        <button type="button" onclick="openDiagnose()" class="w-full text-left px-3.5 py-2.5 glass-inset hover:border-[var(--accent-border)] transition-colors cursor-pointer">
           <div class="flex items-center gap-2">
             <span id="sidebarStatusDot" class="dot dot-ok"></span>
             <span id="sidebarStatusTitle" class="text-[12.5px] font-medium t-primary truncate">Memeriksa jaringan</span>
@@ -680,7 +806,7 @@
 
       <!-- Primary Navigation -->
       <nav class="px-3 py-2 space-y-1 flex-1 overflow-y-auto">
-        <div data-i18n="nav_monitoring" class="px-3 pt-2 pb-1.5 text-[11.5px] font-medium t-muted">Pemantauan</div>
+        <div data-i18n="nav_monitoring" class="px-3 pt-2 pb-1 text-[11px] uppercase tracking-wider font-semibold t-muted">Pemantauan</div>
         <button type="button" id="nav_overview" class="nav-item active" onclick="setView('overview')">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
           <span data-i18n="view_overview">Ringkasan</span>
@@ -695,6 +821,11 @@
           <span data-i18n="view_devices">Perangkat</span>
           <span id="navDevCount" class="nav-count">0</span>
         </button>
+        <button type="button" id="nav_parental" class="nav-item hidden" onclick="setView('parental')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          <span data-i18n="view_parental">Parental &amp; DNS</span>
+          <span id="navParentalCount" class="nav-count">0</span>
+        </button>
         <button type="button" id="nav_uptime" class="nav-item" onclick="setView('uptime')">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           <span data-i18n="view_uptime">Uptime &amp; Insiden</span>
@@ -706,8 +837,8 @@
         </button>
 
         <!-- Quick Links Section -->
-        <div id="quickLinksSection" class="pt-5">
-          <div data-i18n="nav_quick_links" class="px-3 pb-1.5 text-[11.5px] font-medium t-muted">Akses cepat</div>
+        <div id="quickLinksSection" class="pt-4">
+          <div data-i18n="nav_quick_links" class="px-3 pb-1 text-[11px] uppercase tracking-wider font-semibold t-muted">Akses cepat</div>
           <div id="quickLinksList" class="space-y-0.5"></div>
         </div>
       </nav>
@@ -718,7 +849,7 @@
           <span id="serverUptimeText">Up -</span>
           <div class="flex items-center gap-2">
             <span id="lastUpdated">--:--:--</span>
-            <button type="button" id="langToggleBtn" onclick="toggleLang()" class="px-1.5 py-0.5 rounded border border-[var(--border)] hover:border-[var(--border-strong)] text-[10.5px] t-secondary hover:text-[var(--text-primary)] bg-transparent cursor-pointer mono" title="Switch language (ID / EN)">ID</button>
+            <button type="button" id="langToggleBtn" onclick="toggleLang()" class="px-1.5 py-0.5 rounded-md border border-[var(--border)] hover:border-[var(--accent-border)] text-[10.5px] t-secondary hover:text-[var(--text-primary)] bg-transparent cursor-pointer mono" title="Switch language (ID / EN)">ID</button>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
@@ -741,25 +872,41 @@
 
     <!-- Main Workspace -->
     <div class="main-area">
-      <!-- Quiet Top Bar (1 primary action + 1 secondary action) -->
+      <!-- Floating Crisp Glass Top Bar -->
       <header class="topbar">
         <div class="flex items-center gap-3 min-w-0">
           <button type="button" onclick="toggleMobileSidebar(true)" class="lg:hidden btn btn-sm btn-ghost px-2" aria-label="Buka menu navigasi">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
-          <h1 id="pageHeading" class="text-[16px] font-semibold t-primary truncate">Ringkasan</h1>
-          <span class="hidden sm:inline text-[12px] t-muted">•</span>
-          <span id="ispName" class="hidden sm:inline text-[12.5px] t-secondary truncate">ISP</span>
-          <span id="wanNatTag" class="hidden md:inline-flex tag tag-neutral">Memeriksa NAT</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2.5">
+              <h1 id="pageHeading" class="text-[16px] font-semibold t-primary truncate leading-tight">Ringkasan</h1>
+              <span id="wanNatTag" class="hidden md:inline-flex tag tag-neutral">Memeriksa NAT</span>
+            </div>
+            <div class="hidden sm:flex items-center gap-1.5 text-[11.5px] t-muted leading-tight mt-0.5 truncate">
+              <span id="ispName" class="truncate">ISP</span>
+            </div>
+          </div>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openCmdPalette()" class="hidden md:inline-flex cmd-trigger" aria-label="Pencarian cepat">
+            <span class="inline-flex items-center gap-2">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <span data-i18n="cmd_placeholder_short">Cari perangkat, menu...</span>
+            </span>
+            <span class="kbd-pill">Ctrl K</span>
+          </button>
+          <button type="button" onclick="openWifiQr()" class="btn btn-secondary px-2.5" aria-label="QR Code Wi-Fi" title="Bagikan QR Code Wi-Fi (Offline)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h2m4 0h-2m0-3v6"/></svg>
+            <span class="hidden xl:inline text-[12.5px]">QR Wi-Fi</span>
+          </button>
           <button type="button" onclick="openDiagnose()" class="btn btn-secondary px-2.5 sm:px-3" aria-label="Diagnosa jaringan" title="Diagnosa jaringan">
             <svg class="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <span data-i18n="btn_diagnose" class="hidden sm:inline">Diagnosa</span>
           </button>
-          <button type="button" id="btnSpeedtest" onclick="triggerSpeedtest()" class="btn btn-primary px-2.5 sm:px-3">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <button type="button" id="btnSpeedtest" onclick="triggerSpeedtest()" class="btn btn-primary px-3">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
             <span id="btnSpeedtestText">Test speed</span>
           </button>
         </div>
@@ -900,8 +1047,16 @@
             <!-- Live WAN & Router -->
             <div id="routerTelemetryCard" class="panel p-5 flex flex-col justify-between gap-4">
               <div class="flex items-center justify-between gap-2">
-                <h2 id="routerCardTitle" class="text-[14px] font-medium t-primary">Trafik WAN langsung</h2>
-                <span class="text-[11.5px] t-muted mono">Interval 10 dtk</span>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="icon-badge icon-sky">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                  </span>
+                  <h2 id="routerCardTitle" class="text-[14.5px] font-semibold t-primary truncate">Trafik WAN langsung</h2>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="openWifiQr()" class="btn btn-sm btn-secondary" title="Bagikan QR Code Wi-Fi">QR Wi-Fi</button>
+                  <span class="text-[11px] t-muted mono hidden sm:inline">10 dtk</span>
+                </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -949,7 +1104,12 @@
             <!-- Fiber ONT Optical Telemetry -->
             <div id="ontTelemetryCard" class="panel p-5 flex flex-col justify-between gap-4">
               <div class="flex items-center justify-between gap-2">
-                <h2 id="ontCardTitle" class="text-[14px] font-medium t-primary">Telemetri optik ONT</h2>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="icon-badge icon-ok">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
+                  </span>
+                  <h2 id="ontCardTitle" class="text-[14.5px] font-semibold t-primary truncate">Telemetri optik ONT</h2>
+                </div>
                 <span id="ontTeleBadge" class="tag tag-neutral">Memuat</span>
               </div>
 
@@ -1063,6 +1223,15 @@
                 <div class="flex justify-between text-[11px] t-muted mono">
                   <span id="usageRatio">DL 0% / UL 0%</span>
                   <span>Reset tanggal 1</span>
+                </div>
+              </div>
+              <div id="fupQuotaBox" class="hidden pt-2.5 hairline-t space-y-1.5">
+                <div class="flex items-center justify-between text-[11.5px]">
+                  <span class="t-secondary font-medium">ISP FUP Quota <span id="fupPctTag" class="tag tag-ok ml-1">0%</span></span>
+                  <span id="fupCapText" class="mono t-muted">0 / 0 GB</span>
+                </div>
+                <div class="meter-track">
+                  <div id="fupProgressBar" class="h-full transition-all duration-300" style="width: 0%; background: linear-gradient(90deg, var(--ok), var(--accent));"></div>
                 </div>
               </div>
             </div>
@@ -1262,14 +1431,28 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW 2: PERANGKAT (DEVICES) ==================== -->
+        <!-- ==================== VIEW 2: PERANGKAT (DEVICES + BANDWIDTH RANKING) ==================== -->
         <section id="view_devices" class="view-section">
-          <div class="panel overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="seg-group" role="tablist" aria-label="Mode tampilan perangkat">
+              <button type="button" id="devSub_list" onclick="setDevSubTab('list')" class="seg-btn active">Daftar Perangkat</button>
+              <button type="button" id="devSub_usage" onclick="setDevSubTab('usage')" class="seg-btn">Pemakaian Bandwidth</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <a href="/api/export/devices-usage.csv" class="btn btn-sm btn-secondary">Ekspor CSV</a>
+              <button type="button" onclick="scanDevices()" id="btnScan" class="btn btn-sm btn-secondary">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span id="btnScanText">Scan LAN</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="devPaneList" class="panel overflow-hidden">
             <div class="p-4 sm:px-5 hairline-b flex flex-wrap items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-3">
                 <div class="relative w-60 max-w-full">
                   <svg class="w-3.5 h-3.5 t-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                  <input id="devSearch" oninput="renderDevices()" type="search" placeholder="Cari nama, IP, atau MAC" class="field pl-8 h-[32px] text-[12.5px]" />
+                  <input id="devSearch" oninput="renderDevices()" type="search" placeholder="Cari nama, IP, atau MAC" class="field pl-8 h-[34px] text-[12.5px]" />
                 </div>
 
                 <div class="seg-group" role="tablist" aria-label="Filter koneksi perangkat">
@@ -1283,16 +1466,10 @@
                 </div>
               </div>
 
-              <div class="flex items-center gap-4">
-                <label class="inline-flex items-center gap-2 cursor-pointer text-[12.5px] t-secondary select-none">
-                  <input id="devOnlineOnly" type="checkbox" switch checked onchange="renderDevices()" class="ui-switch" />
-                  <span>Online saja</span>
-                </label>
-                <button type="button" onclick="scanDevices()" id="btnScan" class="btn btn-sm btn-secondary">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                  <span id="btnScanText">Scan LAN</span>
-                </button>
-              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer text-[12.5px] t-secondary select-none">
+                <input id="devOnlineOnly" type="checkbox" switch checked onchange="renderDevices()" class="ui-switch" />
+                <span>Online saja</span>
+              </label>
             </div>
 
             <!-- Desktop Table -->
@@ -1304,7 +1481,7 @@
                     <th>Kepercayaan</th>
                     <th>Koneksi</th>
                     <th>Sinyal &amp; link</th>
-                    <th>Trafik live</th>
+                    <th>Trafik &amp; QoS</th>
                     <th>IP &amp; MAC</th>
                   </tr>
                 </thead>
@@ -1312,8 +1489,91 @@
               </table>
             </div>
 
-            <!-- Mobile Compact Card List (zero horizontal scroll on phones) -->
+            <!-- Mobile Compact Card List -->
             <div id="devicesMobileList" class="md:hidden divide-y divide-[var(--border)]"></div>
+          </div>
+
+          <!-- Sub-tab 2: Per-Client Bandwidth Usage Ranking -->
+          <div id="devPaneUsage" class="hidden panel overflow-hidden">
+            <div class="p-4 sm:px-5 hairline-b flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-[14.5px] font-semibold t-primary">Ranking pemakaian data per perangkat</h2>
+                <div class="text-[12px] t-muted mt-0.5">Akumulasi trafik harian (reset tengah malam) dan total sejak pencatatan dimulai</div>
+              </div>
+              <div class="seg-group">
+                <button type="button" id="usageScope_daily" onclick="setUsageScope('daily')" class="seg-btn active">Hari ini</button>
+                <button type="button" id="usageScope_total" onclick="setUsageScope('total')" class="seg-btn">Total</button>
+              </div>
+            </div>
+            <div id="clientUsageList" class="divide-y divide-[var(--border)]">
+              <div class="p-6 text-center text-[13px] t-muted">Memuat data pemakaian bandwidth...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2B: PARENTAL & DNS (ADGUARD HOME) ==================== -->
+        <section id="view_parental" class="view-section">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="panel p-4 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-[12px] t-muted">Proteksi DNS</div>
+                <div id="agProtLabel" class="text-[16px] font-semibold t-primary mt-1">Memuat...</div>
+              </div>
+              <input id="agProtSwitch" type="checkbox" switch onchange="toggleAdGuardProtection(this.checked)" class="ui-switch" aria-label="Aktifkan proteksi DNS AdGuard" />
+            </div>
+            <div class="panel p-4">
+              <div class="text-[12px] t-muted">Query DNS (24J)</div>
+              <div id="agQueriesVal" class="text-[22px] font-semibold t-primary mono mt-1">-</div>
+            </div>
+            <div class="panel p-4">
+              <div class="text-[12px] t-muted">Iklan &amp; tracker diblokir</div>
+              <div id="agBlockedVal" class="text-[22px] font-semibold t-accent mono mt-1">-</div>
+            </div>
+            <div class="panel p-4">
+              <div class="text-[12px] t-muted">Kecepatan proses DNS</div>
+              <div id="agAvgMsVal" class="text-[22px] font-semibold t-ok mono mt-1">-</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 1-Click Service Blocking -->
+            <div class="lg:col-span-7 panel p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="icon-badge icon-violet">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+                  </span>
+                  <div>
+                    <h2 class="text-[14.5px] font-semibold t-primary">Blokir layanan 1-klik</h2>
+                    <div class="text-[12px] t-muted">Blokir platform media sosial, video, atau game untuk seluruh rumah via AdGuard Home</div>
+                  </div>
+                </div>
+                <input id="agServiceSearch" type="search" oninput="renderAdGuardServices()" placeholder="Cari layanan..." class="field h-[32px] w-44 text-[12px]" />
+              </div>
+              <div id="agServicesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div class="col-span-full py-6 text-center text-[13px] t-muted">Memuat daftar layanan AdGuard...</div>
+              </div>
+            </div>
+
+            <!-- Custom Domain Blocklist -->
+            <div class="lg:col-span-5 panel p-5 space-y-4">
+              <div class="flex items-center gap-2.5">
+                <span class="icon-badge icon-sky">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+                </span>
+                <div>
+                  <h2 class="text-[14.5px] font-semibold t-primary">Blokir domain kustom</h2>
+                  <div class="text-[12px] t-muted">Tambahkan domain yang ingin diblokir (otomatis format AdGuard)</div>
+                </div>
+              </div>
+              <form onsubmit="addAdGuardRule(event)" class="flex gap-2">
+                <input id="agNewDomain" type="text" placeholder="mis. tiktok.com, roblox.com" class="field mono text-[12.5px]" />
+                <button type="submit" class="btn btn-primary shrink-0">+ Blokir</button>
+              </form>
+              <div id="agRulesList" class="glass-inset p-3 min-h-[140px] max-h-[300px] overflow-y-auto flex flex-wrap content-start gap-2">
+                <span class="text-[12.5px] t-muted">Belum ada aturan domain kustom.</span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1519,7 +1779,7 @@
       </div>
 
       <div class="space-y-2.5 pt-4 hairline-t">
-        <div data-i18n="isp_plan_lbl" class="text-[12px] font-medium t-muted">Target paket ISP (opsional, untuk hitung % pencapaian)</div>
+        <div data-i18n="isp_plan_lbl" class="text-[12px] font-medium t-muted">Target paket ISP &amp; FUP kuota bulanan (opsional)</div>
         <div class="grid grid-cols-2 gap-3.5">
           <div>
             <label for="set_plan_dl" class="block text-[12px] t-secondary mb-1.5">Paket download (Mbps)</label>
@@ -1529,6 +1789,23 @@
             <label for="set_plan_ul" class="block text-[12px] t-secondary mb-1.5">Paket upload (Mbps)</label>
             <input id="set_plan_ul" type="number" min="0" placeholder="mis. 300" class="field mono" />
           </div>
+          <div>
+            <label for="set_fup_gb" class="block text-[12px] t-secondary mb-1.5">Batas FUP bulanan (GB)</label>
+            <input id="set_fup_gb" type="number" min="0" placeholder="mis. 2000" class="field mono" />
+          </div>
+          <div>
+            <label for="set_fup_pct" class="block text-[12px] t-secondary mb-1.5">Peringatan FUP (%)</label>
+            <input id="set_fup_pct" type="number" min="50" max="100" placeholder="80" class="field mono" />
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 pt-4 hairline-t">
+        <div class="text-[12px] font-medium t-muted">Backup &amp; restore konfigurasi (JSON)</div>
+        <div class="flex flex-wrap gap-2">
+          <a href="/api/backup" class="btn btn-sm btn-secondary">Unduh Backup JSON</a>
+          <button type="button" onclick="document.getElementById('restoreFileInput').click()" class="btn btn-sm btn-secondary">Restore JSON</button>
+          <input id="restoreFileInput" type="file" accept="application/json,.json" class="hidden" onchange="importBackupJson(this)" />
         </div>
       </div>
 
@@ -1573,6 +1850,90 @@
     </div>
   </dialog>
 
+  <!-- Global Command Palette Dialog (Ctrl+K / Cmd+K) -->
+  <dialog id="cmdPaletteDialog" class="modal-dialog" closedby="any" aria-labelledby="cmdTitle">
+    <div class="px-4 py-3 hairline-b flex items-center gap-2.5">
+      <svg class="w-4 h-4 t-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <h1 id="cmdTitle" class="sr-only">Pencarian cepat</h1>
+      <input id="cmdInput" type="search" oninput="renderCmdPalette()" placeholder="Cari menu, perangkat, monitor, atau tindakan..." class="w-full bg-transparent border-0 text-[14px] t-primary focus:outline-none" autofocus />
+      <button type="button" onclick="document.getElementById('cmdPaletteDialog').close()" class="kbd-pill cursor-pointer">ESC</button>
+    </div>
+    <div id="cmdResults" class="p-2 max-h-[380px] overflow-y-auto space-y-1"></div>
+  </dialog>
+
+  <!-- Offline Wi-Fi QR Code Sharing Dialog -->
+  <dialog id="wifiQrDialog" class="modal-dialog modal-sm" closedby="any" aria-labelledby="qrModalTitle">
+    <div class="px-5 py-4 hairline-b flex items-center justify-between">
+      <h1 id="qrModalTitle" class="text-[15px] font-semibold t-primary">QR Code Wi-Fi (Offline)</h1>
+      <button type="button" onclick="document.getElementById('wifiQrDialog').close()" class="btn btn-sm btn-ghost">Tutup</button>
+    </div>
+    <div class="p-5 space-y-4 overflow-y-auto">
+      <div id="qrBandTabs" class="seg-group w-full grid grid-cols-2">
+        <button type="button" id="qrBand_5g" onclick="selectQrBand('5g')" class="seg-btn active h-8">Wi-Fi 5 GHz</button>
+        <button type="button" id="qrBand_24g" onclick="selectQrBand('24g')" class="seg-btn h-8">Wi-Fi 2.4 GHz</button>
+      </div>
+      <div class="flex flex-col items-center gap-3 p-4 glass-inset">
+        <div id="qrSvgWrap" class="rounded-xl overflow-hidden bg-white p-2 shadow-sm"></div>
+        <div id="qrSsidDisplay" class="text-[14px] font-semibold t-primary mono">-</div>
+        <div class="text-[11.5px] t-muted">Scan dari kamera HP — dibuat 100% offline di browser</div>
+      </div>
+      <div class="space-y-2.5">
+        <div>
+          <label for="qrSsidInput" class="block text-[11.5px] t-secondary mb-1">Nama Wi-Fi (SSID)</label>
+          <input id="qrSsidInput" type="text" oninput="renderQrSvg()" class="field mono text-[12.5px]" />
+        </div>
+        <div>
+          <label for="qrPassInput" class="block text-[11.5px] t-secondary mb-1">Password Wi-Fi</label>
+          <input id="qrPassInput" type="text" oninput="renderQrSvg()" placeholder="Kosongkan jika tanpa password" class="field mono text-[12.5px]" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 hairline-t">
+        <button type="button" onclick="copyWifiPassword()" class="btn btn-sm btn-secondary">Salin Password</button>
+        <button type="button" onclick="downloadQrPng()" class="btn btn-sm btn-primary">Unduh PNG</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Per-Client QoS Speed Limit Dialog -->
+  <dialog id="qosDialog" class="modal-dialog modal-sm" closedby="any" aria-labelledby="qosModalTitle">
+    <div class="px-5 py-4 hairline-b flex items-center justify-between">
+      <h1 id="qosModalTitle" class="text-[15px] font-semibold t-primary">Atur batas kecepatan (QoS)</h1>
+      <button type="button" onclick="document.getElementById('qosDialog').close()" class="btn btn-sm btn-ghost">Tutup</button>
+    </div>
+    <form onsubmit="submitQosLimit(event)" class="p-5 space-y-4">
+      <input type="hidden" id="qos_mac" value="" />
+      <div class="glass-inset px-3.5 py-2.5">
+        <div id="qos_dev_name" class="text-[13.5px] font-semibold t-primary">-</div>
+        <div id="qos_dev_mac" class="text-[11.5px] t-muted mono mt-0.5">-</div>
+      </div>
+      <div>
+        <div class="text-[11.5px] t-muted mb-1.5">Preset cepat</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="applyQosPreset(0, 0)" class="btn btn-sm btn-secondary">Unlimited</button>
+          <button type="button" onclick="applyQosPreset(5, 2)" class="btn btn-sm btn-secondary">5 / 2 Mbps</button>
+          <button type="button" onclick="applyQosPreset(10, 5)" class="btn btn-sm btn-secondary">10 / 5 Mbps</button>
+          <button type="button" onclick="applyQosPreset(25, 10)" class="btn btn-sm btn-secondary">25 / 10 Mbps</button>
+          <button type="button" onclick="applyQosPreset(50, 25)" class="btn btn-sm btn-secondary">50 / 25 Mbps</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="qos_dl_mbps" class="block text-[12px] t-secondary mb-1.5">Download maks (Mbps)</label>
+          <input id="qos_dl_mbps" type="number" min="0" step="0.5" placeholder="0 = Unlimited" class="field mono" />
+        </div>
+        <div>
+          <label for="qos_ul_mbps" class="block text-[12px] t-secondary mb-1.5">Upload maks (Mbps)</label>
+          <input id="qos_ul_mbps" type="number" min="0" step="0.5" placeholder="0 = Unlimited" class="field mono" />
+        </div>
+      </div>
+      <div class="text-[11.5px] t-muted">Isi <code>0</code> untuk menghapus limit (Unlimited).</div>
+      <div class="flex justify-end gap-2 pt-3 hairline-t">
+        <button type="button" onclick="document.getElementById('qosDialog').close()" class="btn btn-ghost">Batal</button>
+        <button type="submit" class="btn btn-primary">Terapkan Limit</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite"></div>
 
   <script>
@@ -1596,8 +1957,10 @@
         view_overview: "Ringkasan",
         view_speedtest: "Speedtest",
         view_devices: "Perangkat",
+        view_parental: "Parental & DNS",
         view_uptime: "Uptime & Insiden",
         view_analytics: "Analitik",
+        cmd_placeholder_short: "Cari perangkat, menu...",
         btn_settings: "Setelan",
         btn_diagnose: "Diagnosa",
         btn_test_speed: "Test speed",
@@ -1645,8 +2008,10 @@
         view_overview: "Overview",
         view_speedtest: "Speedtest",
         view_devices: "Devices",
+        view_parental: "Parental & DNS",
         view_uptime: "Uptime & Incidents",
         view_analytics: "Analytics",
+        cmd_placeholder_short: "Search devices, views...",
         btn_settings: "Settings",
         btn_diagnose: "Diagnose",
         btn_test_speed: "Test speed",
@@ -1729,6 +2094,7 @@
       overview: "Ringkasan",
       speedtest: "Speedtest",
       devices: "Perangkat",
+      parental: "Parental & DNS",
       uptime: "Uptime & Insiden",
       analytics: "Analitik"
     };
@@ -1745,11 +2111,17 @@
       internet_ip: "1.1.1.1",
       has_router_driver: false,
       supports_blacklist: false,
+      supports_qos: false,
       has_ont_driver: false,
       has_ont_layer: false,
+      has_adguard: false,
       enable_lan_scan: true,
       quick_links: []
     };
+    let latestWifiInfo = { g5: { ssid: "", password: "" }, g24: { ssid: "", password: "" } };
+    let devSubTab = "list";
+    let usageScope = "daily";
+    let adguardState = null;
 
     let chartHours = 24;
     let speedChart = null, pingChart = null, lastChartPayload = null;
@@ -1801,7 +2173,17 @@
       if (view === "speedtest") {
         loadSpeedtestLive();
       }
+      if (view === "parental" && appCfg.has_adguard) {
+        loadAdGuard();
+      }
     }
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openCmdPalette();
+      }
+    });
 
     window.addEventListener("hashchange", () => {
       const h = (location.hash || "").replace("#", "");
@@ -1818,7 +2200,7 @@
       document.getElementById("themeIconMoon").classList.toggle("hidden", isDark);
       document.getElementById("themeLabel").textContent = isDark ? t("theme_light") : t("theme_dark");
       const metaTheme = document.getElementById("metaThemeColor");
-      if (metaTheme) metaTheme.setAttribute("content", isDark ? "#141415" : "#fafafa");
+      if (metaTheme) metaTheme.setAttribute("content", isDark ? "#090c12" : "#eef2f7");
     }
 
     /* PWA Registration & Install Prompt */
@@ -1970,6 +2352,8 @@
       document.getElementById("topoRouterTitle").textContent = appCfg.router_name;
       document.getElementById("topoRouterIp").textContent = appCfg.router_ip;
       document.getElementById("df_BLOCKED")?.classList.toggle("hidden", !appCfg.supports_blacklist);
+      document.getElementById("nav_parental")?.classList.toggle("hidden", !appCfg.has_adguard);
+      if (appCfg.has_adguard) loadAdGuard();
 
       const qlList = document.getElementById("quickLinksList");
       const qlSec = document.getElementById("quickLinksSection");
@@ -2248,6 +2632,10 @@
         document.getElementById("localWanIp").textContent = rtr.wan_ip_local;
         document.getElementById("wifi5gInfo").textContent = rtr.wifi_5g?.enabled ? rtr.wifi_5g.ssid : "Nonaktif";
         document.getElementById("wifi24gInfo").textContent = rtr.wifi_24g?.enabled ? rtr.wifi_24g.ssid : "Nonaktif";
+        latestWifiInfo = {
+          g5: { ssid: rtr.wifi_5g?.ssid || "", password: rtr.wifi_5g?.password || "" },
+          g24: { ssid: rtr.wifi_24g?.ssid || "", password: rtr.wifi_24g?.password || "" }
+        };
       }
 
       if (tel.wan) {
@@ -2303,6 +2691,22 @@
         document.getElementById("usageBarDl").style.width = dlPct + "%";
         document.getElementById("usageBarUl").style.width = (100 - dlPct) + "%";
         document.getElementById("usageRatio").textContent = tot > 0 ? `DL ${dlPct}% / UL ${100 - dlPct}%` : "Menghitung...";
+
+        const fup = d.fup_quota || {};
+        const fupBox = document.getElementById("fupQuotaBox");
+        if (fupBox && fup.quota_gb && fup.quota_gb > 0) {
+          const pct = Math.min(100, Math.round((fup.used_gb / fup.quota_gb) * 1000) / 10);
+          fupBox.classList.remove("hidden");
+          document.getElementById("fupCapText").textContent = `${fup.used_gb} / ${fup.quota_gb} GB`;
+          const tag = document.getElementById("fupPctTag");
+          tag.textContent = `${pct}%`;
+          tag.className = "tag ml-1 " + (pct >= 100 ? "tag-crit" : pct >= (fup.alert_pct || 80) ? "tag-warn" : "tag-ok");
+          const bar = document.getElementById("fupProgressBar");
+          bar.style.width = `${Math.min(100, pct)}%`;
+          bar.style.background = pct >= 100 ? "var(--crit)" : pct >= (fup.alert_pct || 80) ? "var(--warn)" : "linear-gradient(90deg, var(--ok), var(--accent))";
+        } else if (fupBox) {
+          fupBox.classList.add("hidden");
+        }
       }
 
       if (d.isp_plan) {
@@ -2485,9 +2889,14 @@
           ? `${signalBarsHtml(dev.rssi)} <span class="mono">${esc(dev.rssi)} dBm</span> <span class="t-muted mono">· ${dev.link_rate || 0}M</span>`
           : (dev.link_rate ? `<span class="t-secondary mono">${dev.link_rate}M LAN</span>` : `<span class="t-muted">—</span>`);
         const dl = Number(dev.down_kbps || 0), ul = Number(dev.up_kbps || 0);
-        const trafText = (dl || ul)
+        const qDl = Number(dev.down_limit_kbps || 0), qUl = Number(dev.up_limit_kbps || 0);
+        const hasQos = qDl > 0 || qUl > 0;
+        const qosTag = hasQos
+          ? `<div class="mt-1"><span class="tag tag-violet mono text-[10.5px]">Limit ${qDl ? (qDl * 8 / 1000).toFixed(1) : "∞"} / ${qUl ? (qUl * 8 / 1000).toFixed(1) : "∞"} M</span></div>`
+          : "";
+        const trafText = ((dl || ul)
           ? `<span class="t-accent mono">${dl}</span> <span class="t-muted">/</span> <span class="t-violet mono">${ul} KB/s</span>`
-          : `<span class="t-muted mono">0 / 0</span>`;
+          : `<span class="t-muted mono">0 / 0</span>`) + qosTag;
         const trustBtn = dev.is_blocked
           ? `<span class="tag tag-crit">${esc(t("blocked_tag"))}</span>`
           : dev.is_known
@@ -2498,6 +2907,11 @@
           <svg class="w-3.5 h-3.5" fill="${dev.is_pinned ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
         </button>`;
         const dispName = dev.custom_name || dev.hostname || dev.mac;
+        const qosBtn = appCfg.supports_qos && !dev.is_protected
+          ? `<button type="button" onclick="openQosDialog('${esc(dev.mac)}', '${esc(dispName)}', ${qDl}, ${qUl})" class="${hasQos ? "t-violet" : "t-muted hover:text-[var(--violet)]"} bg-transparent border-0 p-1 cursor-pointer" title="Atur limit kecepatan (QoS)" aria-label="QoS ${esc(dev.mac)}">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            </button>`
+          : "";
         const blockBtn = appCfg.supports_blacklist && !dev.is_protected
           ? (dev.is_blocked
             ? `<button type="button" onclick="toggleBlock('${esc(dev.mac)}', false, '${esc(dispName)}')" class="t-crit hover:text-[var(--ok)] bg-transparent border-0 p-1 cursor-pointer" title="${esc(t("unblock_title"))}" aria-label="${esc(t("unblock_title"))} ${esc(dev.mac)}">
@@ -2519,6 +2933,7 @@
               <button type="button" onclick="sendWol('${esc(dev.mac)}')" class="t-muted hover:text-[var(--ok)] bg-transparent border-0 p-1 cursor-pointer" title="${esc(t("wol_title"))}" aria-label="${esc(t("wol_title"))} ${esc(dev.mac)}">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m6.364-5.364a9 9 0 11-12.728 0"/></svg>
               </button>
+              ${qosBtn}
               ${blockBtn}
             </div>
           </td>
@@ -2597,6 +3012,363 @@
       const r = await fetch("/api/devices");
       allDevices = (await r.json()).devices || [];
       renderDevices();
+      renderClientUsage();
+    }
+
+    function setDevSubTab(tab) {
+      devSubTab = tab === "usage" ? "usage" : "list";
+      document.getElementById("devSub_list").classList.toggle("active", devSubTab === "list");
+      document.getElementById("devSub_usage").classList.toggle("active", devSubTab === "usage");
+      document.getElementById("devPaneList").classList.toggle("hidden", devSubTab !== "list");
+      document.getElementById("devPaneUsage").classList.toggle("hidden", devSubTab !== "usage");
+      if (devSubTab === "usage") renderClientUsage();
+    }
+
+    function setUsageScope(scope) {
+      usageScope = scope === "total" ? "total" : "daily";
+      document.getElementById("usageScope_daily").classList.toggle("active", usageScope === "daily");
+      document.getElementById("usageScope_total").classList.toggle("active", usageScope === "total");
+      renderClientUsage();
+    }
+
+    function fmtDataSize(bytes) {
+      bytes = Number(bytes || 0);
+      if (bytes >= 1024 ** 3) return (bytes / (1024 ** 3)).toFixed(2) + " GB";
+      if (bytes >= 1024 ** 2) return (bytes / (1024 ** 2)).toFixed(1) + " MB";
+      if (bytes >= 1024) return (bytes / 1024).toFixed(0) + " KB";
+      return bytes + " B";
+    }
+
+    function renderClientUsage() {
+      const box = document.getElementById("clientUsageList");
+      if (!box) return;
+      const items = allDevices.map(d => {
+        const dl = Number(usageScope === "daily" ? d.daily_dl_bytes : d.total_dl_bytes) || 0;
+        const ul = Number(usageScope === "daily" ? d.daily_ul_bytes : d.total_ul_bytes) || 0;
+        return { ...d, _dl: dl, _ul: ul, _tot: dl + ul };
+      }).filter(d => d._tot > 0).sort((a, b) => b._tot - a._tot);
+
+      if (!items.length) {
+        box.innerHTML = `<div class="p-6 text-center text-[13px] t-muted">Belum ada data pemakaian bandwidth yang tercatat. Data terakumulasi otomatis setiap 10 detik saat perangkat aktif.</div>`;
+        return;
+      }
+      const maxTot = items[0]._tot || 1;
+      box.innerHTML = items.slice(0, 30).map((d, idx) => {
+        const pct = Math.max(2, Math.round((d._tot / maxTot) * 100));
+        const dlRatio = d._tot > 0 ? Math.round((d._dl / d._tot) * 100) : 50;
+        const name = d.custom_name || d.hostname || d.ip || d.mac;
+        return `<div class="px-5 py-3.5 hover:bg-[var(--bg-hover)] transition-colors space-y-2">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 text-[12px] mono t-muted shrink-0">#${idx + 1}</span>
+              <span class="dot ${d.is_online ? "dot-ok" : "dot-muted"}"></span>
+              <span class="text-[13.5px] font-medium t-primary truncate">${esc(name)}</span>
+              <span class="tag tag-neutral mono text-[10.5px]">${esc(normConnType(d.connect_type))}</span>
+            </div>
+            <div class="text-right mono shrink-0">
+              <span class="text-[13.5px] font-semibold t-primary">${fmtDataSize(d._tot)}</span>
+              <span class="hidden sm:inline text-[11.5px] t-muted ml-2">DL <span class="t-accent">${fmtDataSize(d._dl)}</span> · UL <span class="t-violet">${fmtDataSize(d._ul)}</span></span>
+            </div>
+          </div>
+          <div class="meter-track flex" style="width:${pct}%">
+            <div style="width:${dlRatio}%; background: var(--accent);"></div>
+            <div style="width:${100 - dlRatio}%; background: var(--violet);"></div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    /* Per-Client QoS Limit */
+    function openQosDialog(mac, name, curDlKbps, curUlKbps) {
+      document.getElementById("qos_mac").value = mac;
+      document.getElementById("qos_dev_name").textContent = name || mac;
+      document.getElementById("qos_dev_mac").textContent = mac;
+      document.getElementById("qos_dl_mbps").value = curDlKbps > 0 ? Number(((curDlKbps * 8) / 1000).toFixed(1)) : 0;
+      document.getElementById("qos_ul_mbps").value = curUlKbps > 0 ? Number(((curUlKbps * 8) / 1000).toFixed(1)) : 0;
+      document.getElementById("qosDialog").showModal();
+    }
+    function applyQosPreset(dlMbps, ulMbps) {
+      document.getElementById("qos_dl_mbps").value = dlMbps;
+      document.getElementById("qos_ul_mbps").value = ulMbps;
+    }
+    async function submitQosLimit(e) {
+      e.preventDefault();
+      const mac = document.getElementById("qos_mac").value;
+      const dlMbps = Math.max(0, parseFloat(document.getElementById("qos_dl_mbps").value) || 0);
+      const ulMbps = Math.max(0, parseFloat(document.getElementById("qos_ul_mbps").value) || 0);
+      const down_kbps = Math.round((dlMbps * 1000) / 8);
+      const up_kbps = Math.round((ulMbps * 1000) / 8);
+      const r = await fetch(`/api/devices/${encodeURIComponent(mac)}/qos`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ down_kbps, up_kbps })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        document.getElementById("qosDialog").close();
+        await loadDevices();
+        showToast(d.message || "Limit kecepatan diterapkan");
+      } else {
+        showToast(d.detail || "Gagal menerapkan limit QoS");
+      }
+    }
+
+    /* Offline Wi-Fi QR Code Modal */
+    function openWifiQr() {
+      selectQrBand(latestWifiInfo.g5.ssid ? "5g" : "24g");
+      document.getElementById("wifiQrDialog").showModal();
+    }
+    function selectQrBand(band) {
+      const is5 = band === "5g";
+      document.getElementById("qrBand_5g").classList.toggle("active", is5);
+      document.getElementById("qrBand_24g").classList.toggle("active", !is5);
+      const info = is5 ? latestWifiInfo.g5 : latestWifiInfo.g24;
+      document.getElementById("qrSsidInput").value = info.ssid || (is5 ? "Home_5G" : "Home_2.4G");
+      document.getElementById("qrPassInput").value = info.password || "";
+      renderQrSvg();
+    }
+    function escapeWifiField(s) {
+      return String(s || "").replace(/([\\;,:"])/g, "\\$1");
+    }
+    function renderQrSvg() {
+      const ssid = document.getElementById("qrSsidInput").value.trim() || "WiFi";
+      const pass = document.getElementById("qrPassInput").value;
+      const auth = pass ? "WPA" : "nopass";
+      const payload = `WIFI:T:${auth};S:${escapeWifiField(ssid)};P:${escapeWifiField(pass)};;`;
+      document.getElementById("qrSsidDisplay").textContent = ssid;
+      try {
+        document.getElementById("qrSvgWrap").innerHTML = window.NccQR.toSvg(payload, 210);
+      } catch (e) {
+        document.getElementById("qrSvgWrap").innerHTML = `<div class="p-4 text-[12px] t-crit">QR terlalu panjang</div>`;
+      }
+    }
+    async function copyWifiPassword() {
+      const pass = document.getElementById("qrPassInput").value;
+      if (!pass) { showToast("Password kosong"); return; }
+      const ok = await copyTextToClipboard(pass);
+      showToast(ok ? "Password Wi-Fi tersalin" : "Gagal menyalin");
+    }
+    function downloadQrPng() {
+      const svgEl = document.querySelector("#qrSvgWrap svg");
+      if (!svgEl) return;
+      const ssid = (document.getElementById("qrSsidInput").value.trim() || "wifi").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const svgData = new XMLSerializer().serializeToString(svgEl);
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement("canvas");
+        cv.width = 512; cv.height = 512;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.drawImage(img, 0, 0, 512, 512);
+        const a = document.createElement("a");
+        a.href = cv.toDataURL("image/png");
+        a.download = `wifi-qr-${ssid}.png`;
+        a.click();
+      };
+      img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+    }
+
+    /* Global Search Command Palette (Ctrl+K) */
+    function openCmdPalette() {
+      const dlg = document.getElementById("cmdPaletteDialog");
+      document.getElementById("cmdInput").value = "";
+      renderCmdPalette();
+      dlg.showModal();
+      setTimeout(() => document.getElementById("cmdInput").focus(), 20);
+    }
+    function runCmdAction(fn) {
+      document.getElementById("cmdPaletteDialog").close();
+      fn();
+    }
+    function renderCmdPalette() {
+      const q = (document.getElementById("cmdInput").value || "").trim().toLowerCase();
+      const box = document.getElementById("cmdResults");
+      const items = [
+        { group: "Navigasi", title: "Ringkasan", sub: "Ping 3 lapis, SLA, WAN & ONT", act: () => setView("overview") },
+        { group: "Navigasi", title: "Speedtest", sub: "Cloudflare Edge, Ookla, Lokal LAN", act: () => setView("speedtest") },
+        { group: "Navigasi", title: "Perangkat", sub: "Daftar klien, WoL, QoS & Blokir", act: () => setView("devices") },
+        ...(appCfg.has_adguard ? [{ group: "Navigasi", title: "Parental & DNS", sub: "AdGuard Home blokir layanan & domain", act: () => setView("parental") }] : []),
+        { group: "Navigasi", title: "Uptime & Insiden", sub: "Custom monitor HTTP/ICMP/TCP & log", act: () => setView("uptime") },
+        { group: "Navigasi", title: "Analitik", sub: "Grafik kecepatan & latensi historis", act: () => setView("analytics") },
+        { group: "Tindakan", title: "QR Code Wi-Fi", sub: "Tampilkan QR Wi-Fi offline untuk tamu", act: () => openWifiQr() },
+        { group: "Tindakan", title: "Diagnosa 6 Titik", sub: "Cek koneksi, DNS, bandwidth & sinyal", act: () => openDiagnose() },
+        { group: "Tindakan", title: "Setelan & Backup JSON", sub: "FUP, alert webhook, backup/restore", act: () => openSettings() },
+        { group: "Tindakan", title: "Ganti Tema (Gelap / Terang)", sub: "Toggle Light & Dark Glass", act: () => toggleTheme() },
+      ];
+      allDevices.slice(0, 40).forEach(d => {
+        const name = d.custom_name || d.hostname || d.ip || d.mac;
+        items.push({
+          group: "Perangkat",
+          title: name,
+          sub: `${d.ip || "-"} · ${d.mac} · ${d.is_online ? "Online" : "Offline"}`,
+          act: () => {
+            setView("devices");
+            setDevSubTab("list");
+            document.getElementById("devSearch").value = d.ip || name;
+            renderDevices();
+          }
+        });
+      });
+      allMonitors.forEach(m => {
+        items.push({
+          group: "Monitor",
+          title: m.name,
+          sub: `${m.monitor_type.toUpperCase()} · ${m.target}`,
+          act: () => setView("uptime")
+        });
+      });
+      const matches = items.filter(it => !q || `${it.group} ${it.title} ${it.sub}`.toLowerCase().includes(q)).slice(0, 14);
+      window._cmdMatches = matches;
+      if (!matches.length) {
+        box.innerHTML = `<div class="p-4 text-center text-[12.5px] t-muted">Tidak ditemukan hasil untuk "${esc(q)}"</div>`;
+        return;
+      }
+      box.innerHTML = matches.map((it, i) => `
+        <button type="button" onclick="runCmdAction(window._cmdMatches[${i}].act)" class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[var(--accent-soft)] flex items-center justify-between gap-3 cursor-pointer bg-transparent border-0">
+          <div class="min-w-0">
+            <div class="text-[13px] font-medium t-primary truncate">${esc(it.title)}</div>
+            <div class="text-[11.5px] t-muted truncate mono">${esc(it.sub)}</div>
+          </div>
+          <span class="tag tag-neutral shrink-0">${esc(it.group)}</span>
+        </button>`).join("");
+    }
+
+    /* AdGuard Home DNS & Parental Controls */
+    const FEATURED_AG_SERVICES = ["youtube", "tiktok", "instagram", "facebook", "twitter", "roblox", "steam", "discord", "twitch", "netflix", "spotify", "reddit", "telegram", "whatsapp", "epic_games", "minecraft"];
+
+    async function loadAdGuard() {
+      if (!appCfg.has_adguard) return;
+      try {
+        const r = await fetch("/api/adguard/status");
+        adguardState = await r.json();
+        if (!adguardState.connected) {
+          document.getElementById("agProtLabel").textContent = "Terputus";
+          return;
+        }
+        const prot = !!adguardState.protection_enabled;
+        document.getElementById("agProtSwitch").checked = prot;
+        document.getElementById("agProtLabel").textContent = prot ? "Aktif" : "Dijeda";
+        document.getElementById("agProtLabel").className = "text-[16px] font-semibold mt-1 " + (prot ? "t-ok" : "t-warn");
+        const q = adguardState.dns_queries || 0;
+        const b = adguardState.blocked_filtering || 0;
+        const bPct = q > 0 ? ((b / q) * 100).toFixed(1) : "0.0";
+        document.getElementById("agQueriesVal").textContent = q.toLocaleString("id-ID");
+        document.getElementById("agBlockedVal").textContent = `${b.toLocaleString("id-ID")} (${bPct}%)`;
+        document.getElementById("agAvgMsVal").textContent = `${adguardState.avg_processing_ms ?? 0} ms`;
+        document.getElementById("navParentalCount").textContent = (adguardState.blocked_services || []).length + (adguardState.user_rules || []).filter(x => x && !x.startsWith("!")).length;
+        renderAdGuardServices();
+        renderAdGuardRules();
+      } catch (_) {}
+    }
+
+    function renderAdGuardServices() {
+      const grid = document.getElementById("agServicesGrid");
+      if (!grid || !adguardState?.connected) return;
+      const q = (document.getElementById("agServiceSearch")?.value || "").trim().toLowerCase();
+      const blocked = new Set(adguardState.blocked_services || []);
+      let list = adguardState.available_services || [];
+      if (!q) {
+        const feat = list.filter(s => FEATURED_AG_SERVICES.includes(s.id) || blocked.has(s.id));
+        feat.sort((a, b) => (blocked.has(b.id) - blocked.has(a.id)) || a.name.localeCompare(b.name));
+        list = feat.length ? feat : list.slice(0, 18);
+      } else {
+        list = list.filter(s => `${s.name} ${s.id}`.toLowerCase().includes(q)).slice(0, 24);
+      }
+      grid.innerHTML = list.map(s => {
+        const isOn = blocked.has(s.id);
+        return `<button type="button" onclick="toggleAdGuardService('${esc(s.id)}')" class="glass-inset px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer text-left transition-colors ${isOn ? "border-[var(--crit)] bg-[var(--crit-soft)]" : "hover:border-[var(--accent-border)]"}">
+          <span class="text-[12.5px] font-medium ${isOn ? "t-crit" : "t-primary"} truncate">${esc(s.name)}</span>
+          <span class="tag ${isOn ? "tag-crit" : "tag-neutral"} text-[10px]">${isOn ? "Blokir" : "Izinkan"}</span>
+        </button>`;
+      }).join("");
+    }
+
+    function renderAdGuardRules() {
+      const box = document.getElementById("agRulesList");
+      if (!box || !adguardState?.connected) return;
+      const rules = (adguardState.user_rules || []).filter(r => r && r.trim());
+      if (!rules.length) {
+        box.innerHTML = `<span class="text-[12.5px] t-muted">Belum ada aturan domain kustom.</span>`;
+        return;
+      }
+      box.innerHTML = rules.map((rule, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--bg-raised)] border border-[var(--border)] text-[12px] mono t-primary">
+          <span>${esc(rule)}</span>
+          <button type="button" onclick="removeAdGuardRule(${idx})" class="t-muted hover:text-[var(--crit)] bg-transparent border-0 p-0 cursor-pointer" aria-label="Hapus aturan">&times;</button>
+        </span>`).join("");
+    }
+
+    async function toggleAdGuardProtection(enabled) {
+      const r = await fetch("/api/adguard/protection", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled })
+      });
+      const d = await r.json().catch(() => ({}));
+      showToast(r.ok ? d.message : (d.detail || "Gagal mengubah proteksi DNS"));
+      await loadAdGuard();
+    }
+
+    async function toggleAdGuardService(id) {
+      if (!adguardState) return;
+      const set = new Set(adguardState.blocked_services || []);
+      if (set.has(id)) set.delete(id); else set.add(id);
+      const r = await fetch("/api/adguard/services", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: Array.from(set) })
+      });
+      const d = await r.json().catch(() => ({}));
+      showToast(r.ok ? d.message : (d.detail || "Gagal menyimpan layanan"));
+      await loadAdGuard();
+    }
+
+    async function addAdGuardRule(e) {
+      e.preventDefault();
+      const inp = document.getElementById("agNewDomain");
+      const raw = inp.value.trim();
+      if (!raw || !adguardState) return;
+      const existing = [...(adguardState.user_rules || [])];
+      const parts = raw.split(/[,\s]+/).map(x => x.trim()).filter(Boolean);
+      for (const p of parts) {
+        const rule = (p.startsWith("||") || p.startsWith("@@") || p.startsWith("!")) ? p : `||${p.replace(/^https?:\/\//i, "").split("/")[0]}^`;
+        if (!existing.includes(rule)) existing.push(rule);
+      }
+      const r = await fetch("/api/adguard/rules", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rules: existing })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { inp.value = ""; showToast(d.message); await loadAdGuard(); }
+      else showToast(d.detail || "Gagal menambahkan domain");
+    }
+
+    async function removeAdGuardRule(idx) {
+      if (!adguardState) return;
+      const existing = [...(adguardState.user_rules || [])].filter(r => r && r.trim());
+      existing.splice(idx, 1);
+      const r = await fetch("/api/adguard/rules", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rules: existing })
+      });
+      const d = await r.json().catch(() => ({}));
+      showToast(r.ok ? d.message : (d.detail || "Gagal menghapus aturan"));
+      await loadAdGuard();
+    }
+
+    /* Backup Restore JSON */
+    async function importBackupJson(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const r = await fetch("/api/restore", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed)
+        });
+        const d = await r.json().catch(() => ({}));
+        showToast(r.ok ? d.message : (d.detail || "Restore gagal"));
+        if (r.ok) { refreshAll(); document.getElementById("settingsDialog").close(); }
+      } catch (_) {
+        showToast("File JSON tidak valid");
+      } finally {
+        input.value = "";
+      }
     }
 
     function setDevFilter(f) {
@@ -3524,6 +4296,8 @@
       document.getElementById("set_speed_drop").value = s.speed_drop_pct;
       document.getElementById("set_plan_dl").value = s.isp_plan_dl_mbps || "";
       document.getElementById("set_plan_ul").value = s.isp_plan_ul_mbps || "";
+      document.getElementById("set_fup_gb").value = s.fup_quota_gb || "";
+      document.getElementById("set_fup_pct").value = s.fup_alert_pct || "80";
       document.getElementById("set_new_dev").checked = s.alert_on_new_device === "true";
       document.getElementById("set_svc_down").checked = s.alert_on_service_down !== "false";
       document.getElementById("set_discord_on").checked = s.discord_enabled === "true";
@@ -3547,6 +4321,8 @@
           speed_drop_pct: document.getElementById("set_speed_drop").value,
           isp_plan_dl_mbps: document.getElementById("set_plan_dl").value.trim(),
           isp_plan_ul_mbps: document.getElementById("set_plan_ul").value.trim(),
+          fup_quota_gb: document.getElementById("set_fup_gb").value.trim(),
+          fup_alert_pct: document.getElementById("set_fup_pct").value.trim() || "80",
           alert_on_new_device: document.getElementById("set_new_dev").checked ? "true" : "false",
           alert_on_service_down: document.getElementById("set_svc_down").checked ? "true" : "false",
           discord_enabled: document.getElementById("set_discord_on").checked ? "true" : "false",

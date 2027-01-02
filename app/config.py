@@ -84,6 +84,11 @@ class AppConfig:
     ont_user: str = ""
     ont_pass: str = ""
 
+    # Optional AdGuard Home DNS & Parental Controls integration
+    adguard_url: str = ""
+    adguard_user: str = ""
+    adguard_pass: str = ""
+
     # Retention & Polling
     ping_retention_days: int = 30
     telemetry_poll_sec: int = 10
@@ -134,6 +139,9 @@ def load_config() -> AppConfig:
         ont_driver=_env_str("ONT_DRIVER", "none").lower(),
         ont_user=_env_str("ONT_USER", ""),
         ont_pass=_env_str("ONT_PASS", ""),
+        adguard_url=_env_str("ADGUARD_URL", ""),
+        adguard_user=_env_str("ADGUARD_USER", ""),
+        adguard_pass=_env_str("ADGUARD_PASS", ""),
         ping_retention_days=max(7, _env_int("PING_RETENTION_DAYS", 30)),
         telemetry_poll_sec=max(5, _env_int("TELEMETRY_POLL_SEC", 10)),
         device_scan_sec=max(30, _env_int("DEVICE_SCAN_SEC", 120)),
@@ -151,6 +159,8 @@ DEFAULT_SETTINGS = {
     "speed_drop_pct": "50",
     "isp_plan_dl_mbps": "",
     "isp_plan_ul_mbps": "",
+    "fup_quota_gb": "",
+    "fup_alert_pct": "80",
     "discord_enabled": "false",
     "discord_webhook": "",
     "telegram_enabled": "false",

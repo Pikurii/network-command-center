@@ -195,9 +195,11 @@ def api_config():
         "has_router_driver": cfg.router_driver != "none",
         "router_driver": cfg.router_driver,
         "supports_blacklist": bool(getattr(svc.router_adapter, "supports_blacklist", False)),
+        "supports_qos": bool(getattr(svc.router_adapter, "supports_qos", False)),
         "has_ont_driver": cfg.ont_driver != "none",
         "ont_driver": cfg.ont_driver,
         "has_ont_layer": bool(cfg.ont_ip),
+        "has_adguard": svc.adguard_adapter.enabled,
         "enable_lan_scan": cfg.enable_lan_scan,
         "app_lang": cfg.app_lang,
         "quick_links": cfg.quick_links,
@@ -293,6 +295,11 @@ def api_overview():
         "alerts": [dict(a) for a in alerts],
         "monthly_usage": dict(usage_row) if usage_row else {"month_key": mkey, "dl_bytes": 0, "ul_bytes": 0, "reboots": 0},
         "usage_history": [dict(u) for u in usage_history],
+        "fup_quota": (lambda u_row: {
+            "quota_gb": float(settings["fup_quota_gb"]) if str(settings.get("fup_quota_gb", "")).replace(".", "", 1).isdigit() and float(settings["fup_quota_gb"]) > 0 else None,
+            "alert_pct": float(settings.get("fup_alert_pct", "80") or 80),
+            "used_gb": round(((int(u_row["dl_bytes"] or 0) + int(u_row["ul_bytes"] or 0)) / (1024 ** 3)), 2) if u_row else 0.0,
+        })(usage_row),
         "isp_plan": {
             "dl_mbps": float(settings["isp_plan_dl_mbps"]) if str(settings.get("isp_plan_dl_mbps", "")).replace(".", "", 1).isdigit() and float(settings["isp_plan_dl_mbps"]) > 0 else None,
             "ul_mbps": float(settings["isp_plan_ul_mbps"]) if str(settings.get("isp_plan_ul_mbps", "")).replace(".", "", 1).isdigit() and float(settings["isp_plan_ul_mbps"]) > 0 else None,
@@ -415,6 +422,172 @@ async def api_block_device(mac: str, req: BlockDeviceReq):
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
     return {"status": "ok", "blocked": req.blocked, "message": msg}
+
+
+class QosLimitReq(BaseModel):
+    down_kbps: int = 0
+    up_kbps: int = 0
+
+
+@app.post("/api/devices/{mac}/qos")
+async def api_qos_device(mac: str, req: QosLimitReq):
+    ok, msg = await asyncio.to_thread(svc.set_device_qos_sync, mac, req.down_kbps, req.up_kbps)
+    if not ok:
+        raise HTTPException(status_code=400, detail=msg)
+    return {"status": "ok", "down_kbps": req.down_kbps, "up_kbps": req.up_kbps, "message": msg}
+
+
+# --- AdGuard Home DNS & Parental Controls ---
+@app.get("/api/adguard/status")
+async def api_adguard_status():
+    return await asyncio.to_thread(svc.adguard_adapter.get_snapshot)
+
+
+class AdGuardProtectionReq(BaseModel):
+    enabled: bool
+
+
+@app.post("/api/adguard/protection")
+async def api_adguard_protection(req: AdGuardProtectionReq):
+    ok, msg = await asyncio.to_thread(svc.adguard_adapter.set_protection, req.enabled)
+    if not ok:
+        raise HTTPException(status_code=400, detail=msg)
+    return {"status": "ok", "message": msg}
+
+
+class AdGuardServicesReq(BaseModel):
+    ids: list[str]
+
+
+@app.post("/api/adguard/services")
+async def api_adguard_services(req: AdGuardServicesReq):
+    ok, msg = await asyncio.to_thread(svc.adguard_adapter.set_blocked_services, req.ids)
+    if not ok:
+        raise HTTPException(status_code=400, detail=msg)
+    return {"status": "ok", "message": msg}
+
+
+class AdGuardRulesReq(BaseModel):
+    rules: list[str]
+
+
+@app.post("/api/adguard/rules")
+async def api_adguard_rules(req: AdGuardRulesReq):
+    ok, msg = await asyncio.to_thread(svc.adguard_adapter.set_user_rules, req.rules)
+    if not ok:
+        raise HTTPException(status_code=400, detail=msg)
+    return {"status": "ok", "message": msg}
+
+
+# --- JSON Backup & Restore + Per-Client Usage CSV ---
+@app.get("/api/backup")
+def api_export_backup():
+    with db.connect() as conn:
+        settings_rows = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM settings").fetchall()}
+        devices_rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT mac, custom_name, is_known, is_pinned FROM devices WHERE custom_name != '' OR is_pinned = 1 OR is_known = 1"
+            ).fetchall()
+        ]
+        monitors_rows = [
+            dict(r)
+            for r in conn.execute("SELECT name, monitor_type, target, enabled FROM monitors ORDER BY id ASC").fetchall()
+        ]
+    payload = {
+        "schema": "network-command-center-backup-v1",
+        "exported_at": now_iso(),
+        "settings": settings_rows,
+        "devices": devices_rows,
+        "monitors": monitors_rows,
+    }
+    import json as _json
+    return Response(
+        content=_json.dumps(payload, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": "attachment; filename=ncc-backup.json"},
+    )
+
+
+@app.post("/api/restore")
+async def api_import_backup(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Format file JSON tidak valid.")
+    if not isinstance(body, dict) or body.get("schema") != "network-command-center-backup-v1":
+        raise HTTPException(status_code=400, detail="File backup bukan format Network Command Center yang valid.")
+
+    restored_settings = 0
+    restored_devices = 0
+    restored_monitors = 0
+    with db.connect() as conn:
+        if isinstance(body.get("settings"), dict):
+            for k, v in body["settings"].items():
+                if k in DEFAULT_SETTINGS:
+                    conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (k, str(v)))
+                    restored_settings += 1
+        if isinstance(body.get("devices"), list):
+            for d in body["devices"]:
+                mac = str(d.get("mac", "")).strip().upper()
+                if not mac:
+                    continue
+                exists = conn.execute("SELECT mac FROM devices WHERE mac = ?", (mac,)).fetchone()
+                if exists:
+                    conn.execute(
+                        "UPDATE devices SET custom_name = ?, is_known = ?, is_pinned = ? WHERE mac = ?",
+                        (str(d.get("custom_name", "")).strip(), int(bool(d.get("is_known", 1))), int(bool(d.get("is_pinned", 0))), mac),
+                    )
+                    restored_devices += 1
+        if isinstance(body.get("monitors"), list):
+            existing_targets = {
+                (r["monitor_type"], r["target"])
+                for r in conn.execute("SELECT monitor_type, target FROM monitors").fetchall()
+            }
+            for m in body["monitors"]:
+                name = str(m.get("name", "")).strip()
+                mtype = str(m.get("monitor_type", "http")).strip().lower()
+                target = str(m.get("target", "")).strip()
+                if name and target and mtype in ("http", "ping", "tcp") and (mtype, target) not in existing_targets:
+                    conn.execute(
+                        "INSERT INTO monitors (name, monitor_type, target, enabled, created_at) VALUES (?, ?, ?, ?, ?)",
+                        (name, mtype, target, int(bool(m.get("enabled", 1))), now_iso()),
+                    )
+                    existing_targets.add((mtype, target))
+                    restored_monitors += 1
+    return {
+        "status": "ok",
+        "message": f"Restore selesai: {restored_settings} setelan, {restored_devices} perangkat, {restored_monitors} monitor baru.",
+    }
+
+
+@app.get("/api/export/devices-usage.csv")
+def api_export_devices_usage_csv():
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT mac, ip, custom_name, hostname, connect_type, daily_dl_bytes, daily_ul_bytes, total_dl_bytes, total_ul_bytes, usage_date FROM devices ORDER BY (daily_dl_bytes + daily_ul_bytes) DESC, (total_dl_bytes + total_ul_bytes) DESC"
+        ).fetchall()
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["MAC", "IP", "Device", "Connection", "Daily_DL_MB", "Daily_UL_MB", "Total_DL_MB", "Total_UL_MB", "Usage_Date"])
+    for r in rows:
+        name = r["custom_name"] or r["hostname"] or r["ip"] or r["mac"]
+        w.writerow([
+            r["mac"],
+            r["ip"],
+            name,
+            r["connect_type"],
+            round((r["daily_dl_bytes"] or 0) / (1024 * 1024), 2),
+            round((r["daily_ul_bytes"] or 0) / (1024 * 1024), 2),
+            round((r["total_dl_bytes"] or 0) / (1024 * 1024), 2),
+            round((r["total_ul_bytes"] or 0) / (1024 * 1024), 2),
+            r["usage_date"] or "",
+        ])
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=ncc-client-usage.csv"},
+    )
 
 
 @app.post("/api/devices/scan")

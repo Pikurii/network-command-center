@@ -7,6 +7,7 @@ class RouterAdapter(ABC):
 
     driver_id: str = "none"
     supports_blacklist: bool = False
+    supports_qos: bool = False
 
     @abstractmethod
     def poll(self) -> Dict[str, Any]:
@@ -19,6 +20,10 @@ class RouterAdapter(ABC):
     def set_blacklist(self, mac: str, hostname: str, blocked: bool) -> Tuple[bool, str, list]:
         """Block or unblock a client MAC on the router. Returns (success, message, updated_blacklist)."""
         return False, "Router driver ini belum mendukung fitur blacklist MAC.", []
+
+    def set_qos_limit(self, mac: str, hostname: str, down_kbps: int, up_kbps: int) -> Tuple[bool, str]:
+        """Apply per-client speed limits in KB/s (0 = unlimited). Returns (success, message)."""
+        return False, "Router driver ini belum mendukung fitur limit kecepatan (QoS)."
 
 
 class OntAdapter(ABC):

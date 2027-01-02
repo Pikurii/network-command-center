@@ -10,27 +10,28 @@ Most homelab monitoring stacks require running three or four separate containers
 
 ## Screenshots
 
-### Overview (Dark & Light)
+### Overview (Auto-adapts to GitHub Dark / Light theme)
 
-![Overview Dark Mode](docs/overview-dark.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/overview-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/overview-light.png">
+  <img alt="Network Command Center Overview" src="docs/overview-dark.png">
+</picture>
 
 <details>
-<summary>View Light Mode, Speedtest, Devices, Uptime, and Analytics screenshots</summary>
+<summary>View Light Mode, Devices &amp; QoS, Parental &amp; DNS Controls, and Offline Wi-Fi QR screenshots</summary>
 
-#### Overview (Light Mode)
+#### Overview (Crisp Light Glass)
 ![Overview Light Mode](docs/overview-light.png)
 
-#### 3-Mode Live Speedtest & Bufferbloat Analyzer
-![Speedtest](docs/speedtest.png)
+#### LAN / Wi-Fi Devices, Per-Client QoS &amp; Bandwidth Usage Ranking
+![Devices and QoS](docs/devices.png)
 
-#### LAN / Wi-Fi Devices, Signal RSSI & Wake-on-LAN
-![Devices](docs/devices.png)
+#### Parental Controls &amp; DNS Blocking (AdGuard Home)
+![Parental and DNS Controls](docs/parental.png)
 
-#### Service Uptime Monitors (HTTP / ICMP / TCP) & 24h Incidents
-![Uptime and Incidents](docs/uptime.png)
-
-#### Historical Speed & Multi-Layer Ping Analytics
-![Analytics](docs/analytics.png)
+#### Offline Wi-Fi QR Code Sharing (Pure-JS Client-Side SVG/PNG)
+![Offline Wi-Fi QR Code](docs/wifi-qr.png)
 
 </details>
 
@@ -43,13 +44,15 @@ Most homelab monitoring stacks require running three or four separate containers
   - **Ookla CLI**: Nearest server picker and official result links, with automatic fallback to Cloudflare Edge if rate-limited.
   - **Local LAN / Wi-Fi**: Self-hosted browser-to-server throughput and jitter test for checking Wi-Fi 5G/2.4G and Gigabit LAN speeds without internet traffic.
 - **Custom uptime monitors**: Monitor HTTP/HTTPS URLs, ICMP Ping hosts, and TCP ports (`host:port`) with 24h uptime calculation, response time tracking, and down/recovery alerts.
-- **LAN inventory, Trusted MAC & Wake-on-LAN**: Periodic ARP and `nmap` discovery with custom device names, unknown-device alerts, one-click Wake-on-LAN magic packets, and responsive mobile cards.
-- **Optional hardware adapters**:
-  - `ROUTER_DRIVER=tenda_ax`: Live WAN Mbps sparklines, Wi-Fi 5G/2.4G SSIDs and client counts, per-client RSSI/link rates, cached session persistence, remote MAC blacklist/unblock, and remote reboot.
-  - `ONT_DRIVER=huawei_eg8145v5`: GPON Optical Rx/Tx power (dBm) with fiber health gauge, transceiver temperature, CPU/RAM load, LAN 1-4 link states, and reboot-persistent monthly bandwidth quota.
-  - Leave either driver set to `none` to hide unused hardware panels automatically.
-- **Homelab integrations & exports**: Prometheus `/metrics` endpoint, compact `/api/summary` JSON for Homepage or Home Assistant, CSV exports for speedtests and incidents, and Discord/Telegram webhook alerts.
-- **UI, PWA & access control**: Obsidian/Graphite dark and light themes, installable Progressive Web App (PWA) for Android, iOS, and desktop, English and Indonesian switcher (`EN` / `ID`), optional ISP plan target percentage, and optional HTTP Basic Auth.
+- **LAN inventory, Trusted MAC, Per-Client QoS & Bandwidth Ranking**: Periodic ARP and `nmap` discovery with custom device names, unknown-device alerts, one-click Wake-on-LAN magic packets, daily/total per-client bandwidth ranking with CSV export, and per-client download/upload speed limits (QoS) on supported routers.
+- **Offline Wi-Fi QR Code sharing**: 100% client-side pure-JS QR code generator (zero external APIs) with PNG download and one-click password copy. Auto-populates 2.4G/5G SSID and credentials on supported routers, or accepts custom credentials for any router.
+- **Optional hardware & DNS adapters**:
+  - `ROUTER_DRIVER=tenda_ax`: Live WAN Mbps sparklines, Wi-Fi 5G/2.4G SSIDs and client counts, per-client RSSI/link rates, cached session persistence, per-client QoS speed limits, remote MAC blacklist/unblock, and remote reboot.
+  - `ONT_DRIVER=huawei_eg8145v5`: GPON Optical Rx/Tx power (dBm) with fiber health gauge, transceiver temperature, CPU/RAM load, LAN 1-4 link states, and reboot-persistent monthly bandwidth quota with configurable ISP FUP alert bar.
+  - `ADGUARD_URL` (AdGuard Home): Optional Parental Controls & DNS Blocking tab with live query/blocked stats, one-click global DNS protection toggle, one-click service blocking (TikTok, YouTube, Instagram, gaming platforms, etc.), and custom domain blocklist rules.
+  - Leave any adapter unset or `none` to hide unused hardware/DNS panels automatically.
+- **Homelab integrations, exports & backup**: Prometheus `/metrics` endpoint, compact `/api/summary` JSON for Homepage or Home Assistant, CSV exports for speedtests, incidents, and per-client bandwidth usage, full JSON settings/devices/monitors backup & restore, and Discord/Telegram webhook alerts.
+- **Modern Glass UI, Command Palette, PWA & access control**: Crisp Light & Deep Slate Glass themes with ambient mesh canvas, `Ctrl+K` / `Cmd+K` Global Command Palette for instant search and navigation, installable Progressive Web App (PWA) for Android, iOS, and desktop, English and Indonesian switcher (`EN` / `ID`), optional ISP plan target percentage, and optional HTTP Basic Auth.
 
 ## Quick Start
 
@@ -98,6 +101,8 @@ Most homelab monitoring stacks require running three or four separate containers
 | `ROUTER_USER` / `ROUTER_PASS` | `admin` / *(empty)* | Router credentials when `ROUTER_DRIVER` is enabled |
 | `ONT_DRIVER` | `none` | Optional ONT adapter: `none` or `huawei_eg8145v5` |
 | `ONT_USER` / `ONT_PASS` | *(empty)* | ONT credentials when `ONT_DRIVER` is enabled |
+| `ADGUARD_URL` | *(empty)* | Optional AdGuard Home base URL (e.g. `http://192.168.1.2`) to enable Parental & DNS Controls |
+| `ADGUARD_USER` / `ADGUARD_PASS` | *(empty)* | AdGuard Home web admin credentials |
 | `QUICK_LINKS` | *(auto)* | Optional JSON array of sidebar links `[{"label":"...","url":"..."}]` |
 | `SPEEDTEST_ENGINE` | `ookla_fallback` | Scheduled speedtest engine (`ookla_fallback` or `cloudflare`) |
 | `PING_RETENTION_DAYS` | `30` | Days of ping samples kept in SQLite |
@@ -170,14 +175,16 @@ Network Command Center includes a Web App Manifest (`/manifest.json`), service w
 ├── app/
 │   ├── adapters/
 │   │   ├── base.py            # RouterAdapter / OntAdapter interfaces and Null adapters
-│   │   ├── router_tenda.py    # Tenda AX adapter with persistent session cache
-│   │   └── ont_huawei.py      # Huawei EG8145V5 GPON optical & quota adapter
+│   │   ├── router_tenda.py    # Tenda AX adapter (session cache, QoS, MAC blacklist)
+│   │   ├── ont_huawei.py      # Huawei EG8145V5 GPON optical & monthly quota adapter
+│   │   └── dns_adguard.py     # Optional AdGuard Home parental & DNS blocking adapter
 │   ├── static/
-│   │   └── index.html         # Single-file dark/light Obsidian UI
+│   │   ├── index.html         # Single-file Crisp Light & Deep Slate Glass UI
+│   │   └── qr.js              # Offline pure-JS QR Code SVG generator for Wi-Fi sharing
 │   ├── config.py              # Environment configuration loader
-│   ├── db.py                  # SQLite schema, migrations, SLA & incident aggregation
-│   ├── main.py                # FastAPI routes, Basic Auth middleware, background tasks
-│   └── monitor.py             # Ping, 3-mode speedtest, LAN scan, WoL, uptime checks
+│   ├── db.py                  # SQLite schema, migrations, SLA, usage & incident aggregation
+│   ├── main.py                # FastAPI routes, Basic Auth middleware, backup/restore, tasks
+│   └── monitor.py             # Ping, 3-mode speedtest, LAN scan, WoL, uptime & byte tracking
 ├── .env.example               # Safe configuration template
 ├── Dockerfile                 # Multi-arch Python 3.12 + Ookla CLI image (amd64/arm64/armhf)
 ├── docker-compose.yml         # Host-network Compose setup
@@ -188,7 +195,7 @@ Network Command Center includes a Web App Manifest (`/manifest.json`), service w
 ## Adding a Router or ONT Adapter
 
 1. Create a module under `app/adapters/` inheriting from `RouterAdapter` or `OntAdapter` in `app/adapters/base.py`.
-2. Implement `poll()`, `reboot()`, and optionally `supports_blacklist = True` with `set_blacklist(mac, hostname, blocked)`.
+2. Implement `poll()`, `reboot()`, and optionally `supports_blacklist = True` (`set_blacklist`) or `supports_qos = True` (`set_qos_limit`).
 3. Register the driver identifier inside `create_router_adapter()` or `create_ont_adapter()` in `app/adapters/__init__.py`.
 4. Set `ROUTER_DRIVER` or `ONT_DRIVER` in `.env`.
 
@@ -202,10 +209,15 @@ Network Command Center includes a Web App Manifest (`/manifest.json`), service w
 | `GET` | `/api/summary` | Compact flat JSON for Homepage / Home Assistant widgets |
 | `GET` | `/metrics` | Prometheus exposition format metrics |
 | `GET` | `/api/charts?hours=24` | Historical speedtest and multi-layer ping series |
-| `GET` | `/api/devices` | LAN/Wi-Fi inventory with Trusted MAC, pin state, and RSSI metadata |
+| `GET` | `/api/devices` | LAN/Wi-Fi inventory with Trusted MAC, pin state, QoS limits, usage & RSSI metadata |
 | `POST` | `/api/devices/{mac}/pin` | Pin or unpin a device for the companion browser extension |
+| `POST` | `/api/devices/{mac}/qos` | Set or clear per-client download/upload speed limits in KB/s (when supported by router adapter) |
 | `POST` | `/api/devices/{mac}/block` | Block or unblock a client MAC on the router (when supported by the active router adapter) |
 | `POST` | `/api/devices/{mac}/wol` | Send a Wake-on-LAN magic packet to a device |
+| `GET` | `/api/adguard/status` | Live AdGuard Home protection state, 24h DNS stats, blocked services, and custom rules |
+| `POST` | `/api/adguard/protection` | Enable or pause global AdGuard Home DNS protection |
+| `POST` | `/api/adguard/services` | Update one-click blocked services list in AdGuard Home |
+| `POST` | `/api/adguard/rules` | Save custom domain blocklist rules in AdGuard Home |
 | `POST` | `/api/speedtest/run` | Start a live streaming speedtest (`cloudflare` or `ookla`) |
 | `GET` | `/api/speedtest/live` | Real-time speedtest progress, curves, bufferbloat, and quality grades |
 | `GET` | `/api/speedtest/servers` | Cached list of nearest Ookla servers |
@@ -216,8 +228,11 @@ Network Command Center includes a Web App Manifest (`/manifest.json`), service w
 | `PUT/DELETE` | `/api/monitors/{id}` | Edit or remove a monitor |
 | `POST` | `/api/diagnose` | Multi-layer connectivity, DNS, and gateway diagnostics |
 | `GET` | `/api/isp-report` | Plain-text ISP incident summary |
+| `GET` | `/api/backup` | Export settings, device metadata, and uptime monitors as JSON |
+| `POST` | `/api/restore` | Restore settings, device metadata, and uptime monitors from a JSON backup |
 | `GET` | `/api/export/speedtests.csv` | Download speedtest history as CSV |
 | `GET` | `/api/export/incidents.csv` | Download 30-day incident log as CSV |
+| `GET` | `/api/export/devices-usage.csv` | Download per-client daily and total bandwidth usage ranking as CSV |
 
 ## Security Notes
 

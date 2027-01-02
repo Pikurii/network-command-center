@@ -91,7 +91,14 @@ class Database:
                     last_seen TEXT NOT NULL,
                     is_online INTEGER DEFAULT 1,
                     is_known INTEGER DEFAULT 0,
-                    is_pinned INTEGER DEFAULT 0
+                    is_pinned INTEGER DEFAULT 0,
+                    down_limit_kbps INTEGER DEFAULT 0,
+                    up_limit_kbps INTEGER DEFAULT 0,
+                    daily_dl_bytes INTEGER DEFAULT 0,
+                    daily_ul_bytes INTEGER DEFAULT 0,
+                    total_dl_bytes INTEGER DEFAULT 0,
+                    total_ul_bytes INTEGER DEFAULT 0,
+                    usage_date TEXT DEFAULT ''
                 )
                 """
             )
@@ -105,6 +112,13 @@ class Database:
                 ("down_kbps", "REAL DEFAULT 0"),
                 ("up_kbps", "REAL DEFAULT 0"),
                 ("is_pinned", "INTEGER DEFAULT 0"),
+                ("down_limit_kbps", "INTEGER DEFAULT 0"),
+                ("up_limit_kbps", "INTEGER DEFAULT 0"),
+                ("daily_dl_bytes", "INTEGER DEFAULT 0"),
+                ("daily_ul_bytes", "INTEGER DEFAULT 0"),
+                ("total_dl_bytes", "INTEGER DEFAULT 0"),
+                ("total_ul_bytes", "INTEGER DEFAULT 0"),
+                ("usage_date", "TEXT DEFAULT ''"),
             ]:
                 if col not in existing_cols:
                     db.execute(f"ALTER TABLE devices ADD COLUMN {col} {ctype}")
